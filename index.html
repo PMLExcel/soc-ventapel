@@ -342,12 +342,28 @@
   }
 
   // ---------- CATALOGO ----------
+  // Aceita tanto a chave nova (sb_publishable_...) quanto a antiga (eyJ... / anon)
+  var CHAVE = CFG.SUPABASE_KEY || CFG.SUPABASE_ANON_KEY || "";
+
+  // Bloqueio de seguranca: a chave secreta nunca pode ir para o navegador.
+  if (CHAVE.indexOf("sb_secret_") === 0 || CHAVE.indexOf("service_role") > -1) {
+    document.body.innerHTML =
+      '<div style="padding:28px;font-family:system-ui;max-width:560px;margin:0 auto">' +
+      '<h2 style="color:#dc2626;margin:0 0 8px">Chave incorreta no config.js</h2>' +
+      '<p style="font-size:14px;line-height:1.5">Você colou uma chave <b>secreta</b>. ' +
+      'Ela dá acesso total ao banco e não pode ficar em página pública.</p>' +
+      '<p style="font-size:14px;line-height:1.5"><b>Apague essa chave agora</b> em ' +
+      'Settings &gt; API Keys do Supabase e gere outra. Depois use a chave ' +
+      '<b>Publishable</b> (começa com sb_publishable_) ou a <b>anon</b>.</p></div>';
+    return;
+  }
+
   function api(path, opts){
     opts = opts || {};
     var url = CFG.SUPABASE_URL.replace(/\/$/, "") + path;
+    // Chaves novas nao sao JWT: vao apenas no header apikey.
     var headers = {
-      "apikey": CFG.SUPABASE_ANON_KEY,
-      "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY,
+      "apikey": CHAVE,
       "Content-Type": "application/json"
     };
     if (opts.headers) for (var k in opts.headers) headers[k] = opts.headers[k];

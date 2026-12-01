@@ -226,7 +226,20 @@
   "use strict";
   var CFG = window.SOC_CONFIG || {};
   var BASE = (CFG.SUPABASE_URL || "").replace(/\/$/, "");
-  var ANON = CFG.SUPABASE_ANON_KEY || "";
+  // Aceita a chave nova (sb_publishable_...) ou a antiga (anon / eyJ...)
+  var ANON = CFG.SUPABASE_KEY || CFG.SUPABASE_ANON_KEY || "";
+  // Bloqueio de seguranca: chave secreta nunca vai para o navegador.
+  if (ANON.indexOf("sb_secret_") === 0 || ANON.indexOf("service_role") > -1) {
+    document.body.innerHTML =
+      '<div style="padding:34px;font-family:system-ui;max-width:560px;margin:0 auto">' +
+      '<h2 style="color:#dc2626;margin:0 0 8px">Chave secreta detectada</h2>' +
+      '<p style="font-size:14px;line-height:1.5">A chave no config.js dá acesso total ao banco. ' +
+      'Ela nunca pode ficar em arquivo publicado.</p>' +
+      '<p style="font-size:14px;line-height:1.5"><b>Revogue essa chave</b> em Settings &gt; API Keys ' +
+      'do Supabase. Use a chave <b>Publishable</b> (sb_publishable_) ou a <b>anon</b>.</p></div>';
+    return;
+  }
+
   var token = null;
   var socs = [];
   var catalogo = [];
@@ -283,9 +296,10 @@
   // ---------------- API ----------------
   function req(path, opts){
     opts = opts || {};
+    // Chave publica vai so no header apikey.
+    // Authorization recebe apenas o JWT do usuario logado.
     var h = { "apikey": ANON, "Content-Type": "application/json" };
     if (token) h["Authorization"] = "Bearer " + token;
-    else h["Authorization"] = "Bearer " + ANON;
     if (opts.prefer) h["Prefer"] = opts.prefer;
     if (opts.headers) for (var k in opts.headers) h[k] = opts.headers[k];
     return fetch(BASE + path, { method: opts.method || "GET", headers: h, body: opts.body })

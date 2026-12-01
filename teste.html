@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de conexão — Ventapel SOC</title>
+<style>
+  :root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+        --ok:#16a34a;--err:#dc2626;--warn:#f59e0b;--brand:#0f172a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;padding:20px}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13.5px;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  .cfg{font-size:12.5px;color:var(--muted);word-break:break-all;font-family:ui-monospace,Menlo,monospace;line-height:1.7}
+  .cfg b{color:var(--ink)}
+  .row{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid #f1f5f9}
+  .row:last-child{border-bottom:none}
+  .ic{width:28px;height:28px;border-radius:50%;flex:0 0 28px;display:flex;align-items:center;
+      justify-content:center;font-weight:800;font-size:15px;color:#fff}
+  .ic.ok{background:var(--ok)}
+  .ic.err{background:var(--err)}
+  .ic.wait{background:#cbd5e1}
+  .row .t{flex:1}
+  .row .t b{font-size:14px}
+  .row .t .d{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .row .t .r{font-size:12px;font-family:ui-monospace,Menlo,monospace;margin-top:6px;
+             background:#f8fafc;border-left:3px solid var(--line);padding:6px 9px;border-radius:0 5px 5px 0;
+             word-break:break-all;color:#334155}
+  .verdict{padding:18px;border-radius:12px;font-size:15px;font-weight:700;text-align:center}
+  .verdict.ok{background:#dcfce7;color:#14532d;border:2px solid #86efac}
+  .verdict.err{background:#fee2e2;color:#7f1d1d;border:2px solid #fca5a5}
+  .verdict.wait{background:#f1f5f9;color:#475569;border:2px solid var(--line)}
+  .verdict .big{font-size:22px;display:block;margin-bottom:4px}
+  button{font-family:inherit;font-size:15px;font-weight:700;border:none;border-radius:10px;
+         padding:13px 22px;cursor:pointer;background:var(--brand);color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Teste de conexão</h1>
+  <div class="sub">Confere se o banco está ligado, liberado e seguro. Abra este arquivo no navegador. Não precisa de console.</div>
+
+  <div class="card">
+    <div class="cfg" id="cfgBox">Carregando config.js…</div>
+  </div>
+
+  <div class="card" id="resultados" style="display:none"></div>
+
+  <div class="verdict wait" id="veredito" style="margin-bottom:14px">
+    <span class="big">Aguardando</span>
+    Clique em Rodar teste
+  </div>
+
+  <button id="btnRodar" type="button">Rodar teste</button>
+
+  <div class="card" style="margin-top:14px;font-size:13px;color:#475569">
+    <b>Como interpretar</b><br>
+    Catálogo deve voltar com itens. SOCs deve voltar com 0 registros: isso prova que o visitante não lê nada.
+    Se SOCs voltar com número maior que 0, pare e avise.
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  "use strict";
+  var CFG = window.SOC_CONFIG || {};
+  var URL = String(CFG.SUPABASE_URL || "").replace(/\/$/, "");
+  var KEY = CFG.SUPABASE_KEY || CFG.SUPABASE_ANON_KEY || "";
+  var res = document.getElementById("resultados");
+  var vd  = document.getElementById("veredito");
+
+  document.getElementById("cfgBox").innerHTML =
+    "<b>URL:</b> " + (URL || "Vazio") + "<br>" +
+    "<b>Chave:</b> " + (KEY ? KEY.slice(0, 22) + "•••" + KEY.slice(-6) : "Vazia") + "<br>" +
+    "<b>Tipo:</b> " + tipo(KEY);
+
+  function tipo(k){
+    if (!k) return "nenhuma";
+    if (k.indexOf("sb_secret_") === 0) return "SECRETA — nunca publique";
+    if (k.indexOf("sb_publishable_") === 0) return "publishable — correta";
+    if (k.indexOf("eyJ") === 0) return "anon (legada) — correta";
+    return "desconhecido";
+  }
+
+  function add(id, titulo, descricao){
+    if (document.getElementById("r_" + id)) return document.getElementById("r_" + id);
+    var d = document.createElement("div");
+    d.className = "row"; d.id = "r_" + id;
+    d.innerHTML =
+      '<div class="ic wait" id="ic_' + id + '">…</div>' +
+      '<div class="t"><b>' + titulo + '</b>' +
+      '<div class="d" id="d_' + id + '">' + descricao + '</div>' +
+      '<div class="r" id="x_' + id + '" style="display:none"></div></div>';
+    res.appendChild(d);
+    return d;
+  }
+
+  function marcar(id, ok, detalhe){
+    var ic = document.getElementById("ic_" + id);
+    ic.className = "ic " + (ok ? "ok" : "err");
+    ic.textContent = ok ? "✓" : "✕";
+    if (detalhe){
+      var x = document.getElementById("x_" + id);
+      x.style.display = "block";
+      x.textContent = detalhe;
+    }
+  }
+
+  function peg(r){ return r.headers.get("content-range") || "sem header"; }
+  function totalDe(cr){
+    var m = String(cr).split("/")[1];
+    if (!m || m === "*") return null;
+    return parseInt(m, 10);
+  }
+
+  function chamar(caminho, opts){
+    opts = opts || {};
+    var h = { "apikey": KEY };
+    if (opts.body) h["Content-Type"] = "application/json";
+    return fetch(URL + caminho, { method: opts.method || "GET", headers: h, body: opts.body });
+  }
+
+  var falhas = 0;
+  var totalChecks = 0;
+  function marcarTotal(){ totalChecks++; }
+
+  function rodar(){
+    var btn = document.getElementById("btnRodar");
+    btn.disabled = true; btn.textContent = "Testando…";
+    res.innerHTML = ""; res.style.display = "block";
+    falhas = 0; totalChecks = 0;
+    vd.className = "verdict wait";
+    vd.innerHTML = '<span class="big">Testando</span>Aguarde';
+
+    // 0. config presente
+    marcarTotal(); add("cfg", "Configuração preenchida", "URL e chave da API");
+    if (!URL || !KEY || URL.indexOf("SEU-PROJETO") > -1){
+      marcar("cfg", false, "Preencha config.js com a URL e a chave publishable.");
+      falhas++; return fim();
+    }
+    if (KEY.indexOf("sb_secret_") === 0 || KEY.indexOf("service_role") > -1){
+      marcar("cfg", false, "Chave SECRETA detectada. Revogue agora em Settings > API Keys.");
+      falhas++; return fim();
+    }
+    marcar("cfg", true, "URL: " + URL);
+
+    // 1. auth health
+    marcarTotal(); add("auth", "Chave aceita pelo Supabase", "Chamada ao serviço de autenticação");
+    fetch(URL + "/auth/v1/health", { headers: { apikey: KEY } })
+      .then(function(r){
+        marcar("auth", r.ok, "HTTP " + r.status);
+        if (!r.ok) falhas++;
+        return passo2();
+      })
+      .catch(function(e){
+        marcar("auth", false, "Sem conexão: " + e.message);
+        falhas++; fim();
+      });
+  }
+
+  function passo2(){
+    marcarTotal(); add("cat", "Catálogo legível pelo visitante", "O técnico precisa ver a lista de itens");
+    return chamar("/rest/v1/itens_catalogo?select=id&limit=1")
+      .then(function(r){
+        var cr = peg(r);
+        var t = totalDe(cr);
+        marcar("cat", r.ok && t !== 0,
+          "HTTP " + r.status + " | registros: " + (t === null ? "?" : t));
+        if (!r.ok || t === 0) falhas++;
+        return passo3();
+      })
+      .catch(function(e){ marcar("cat", false, e.message); falhas++; passo3(); });
+  }
+
+  function passo3(){
+    marcarTotal(); add("socs", "SOCs protegidas do visitante", "Deve voltar 0 registros. Qualquer número acima de 0 é falha grave");
+    return chamar("/rest/v1/socs?select=id&limit=5")
+      .then(function(r){
+        if (!r.ok){
+          marcar("socs", true, "HTTP " + r.status + " — acesso negado. Também está seguro.");
+          return passo4();
+        }
+        return r.json().then(function(linhas){
+          var n = Array.isArray(linhas) ? linhas.length : 0;
+          var ok = n === 0;
+          marcar("socs", ok,
+            "HTTP " + r.status + " | linhas lidas: " + n + (ok ? " — bloqueado, correto" : " — VAZAMENTO"));
+          if (!ok) falhas++;
+          return passo4();
+        });
+      })
+      .catch(function(e){ marcar("socs", false, e.message); falhas++; passo4(); });
+  }
+
+  function passo4(){
+    marcarTotal(); add("rpc", "Função de abertura de SOC ativa", "Sonda segura: envia dados vazios e espera recusa");
+    return chamar("/rest/v1/rpc/abrir_soc", {
+      method: "POST",
+      body: JSON.stringify({ p: {} })
+    })
+      .then(function(r){
+        return r.text().then(function(txt){
+          var msg = "";
+          try { msg = JSON.parse(txt).message || txt; } catch(e){ msg = txt; }
+          var viva = r.status === 400 && /solicitante|setor|item/i.test(msg);
+          var naoExiste = r.status === 404;
+          marcar("rpc", viva,
+            naoExiste
+              ? "Função não encontrada. Rode o schema.sql."
+              : "HTTP " + r.status + " | " + String(msg).slice(0, 90));
+          if (!viva) falhas++;
+          return passo5();
+        });
+      })
+      .catch(function(e){ marcar("rpc", false, e.message); falhas++; passo5(); });
+  }
+
+  function passo5(){
+    marcarTotal(); add("write", "Visitante não consegue escrever", "Tentativa de inserir SOC direto na tabela");
+    return fetch(URL + "/rest/v1/socs", {
+      method: "POST",
+      headers: { "apikey": KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+      body: JSON.stringify([{ numero: "TESTE-PERM", setor: "Teste", solicitante_nome: "Teste" }])
+    })
+      .then(function(r){
+        var bloqueado = !r.ok;
+        marcar("write", bloqueado,
+          "HTTP " + r.status + (bloqueado ? " — escrita negada, correto" : " — escrita PERMITIDA, falha grave"));
+        if (!bloqueado) falhas++;
+        fim();
+      })
+      .catch(function(){ marcar("write", true, "Escrita negada pela rede, também seguro."); fim(); });
+  }
+
+  function fim(){
+    var btn = document.getElementById("btnRodar");
+    btn.disabled = false; btn.textContent = "Rodar teste novamente";
+    if (falhas === 0){
+      vd.className = "verdict ok";
+      vd.innerHTML = '<span class="big">Tudo certo</span>' +
+        (totalChecks - falhas) + " de " + totalChecks + " testes passaram. Pode publicar e colar o link no grupo.";
+    } else {
+      vd.className = "verdict err";
+      vd.innerHTML = '<span class="big">' + falhas + " falha(s)</span>" +
+        "Leia os itens em vermelho acima. Rode o fix_grants.sql se o erro for de permissão.";
+    }
+  }
+
+  document.getElementById("btnRodar").addEventListener("click", rodar);
+})();
+</script>
+</body>
+</html>

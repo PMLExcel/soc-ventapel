@@ -1,20 +1,17 @@
 /* ===================================================================
-   CONFIGURACAO UNICA — edite apenas este arquivo
+   CONFIGURACAO — Ventapel / SOC
    ===================================================================
-   1. Crie um projeto gratis em https://supabase.com
-   2. Abra Project Settings > API
-   3. Copie "Project URL" e "anon public key" e cole abaixo
-   4. Salve. As duas paginas passam a usar este banco.
+   Chave PUBLICA (publishable). Pode ficar em pagina publicada.
+   Nunca coloque a chave secreta (sb_secret_) aqui.
    =================================================================== */
 
 window.SOC_CONFIG = {
-  SUPABASE_URL: "https://ghsoijqgetxfrrvanxpb.supabase.co/rest/v1/",
-  SUPABASE_ANON_KEY: "sb_secret_AziY5lSa2149PU_E03jEVg_TnE2oRO5",
+  SUPABASE_URL: "https://ghsoijqgetxfrrvanxpb.supabase.co",
+  SUPABASE_KEY: "sb_publishable_xFJPRha_eBLmkRfAKmAV5Q_U1-zdpaK",
 
-  // Nome que aparece no topo das telas
   EMPRESA: "Ventapel",
 
   // Link do grupo de WhatsApp de manutencao (opcional).
-  // Deixe vazio para esconder o botao.
+  // Aceita link completo (https://chat.whatsapp.com/...) ou codigo do convite.
   GRUPO_WHATSAPP: ""
 };
