@@ -82,6 +82,14 @@
   .item .ctl input{width:78px;padding:8px;font-size:15px;text-align:center}
   .item .ctl select{width:86px;padding:8px;font-size:14px}
   .del{background:none;border:none;color:var(--err);font-size:13px;font-weight:700;padding:6px;cursor:pointer}
+  .foto-row{display:flex;align-items:center;gap:9px;margin-top:10px;flex-wrap:wrap}
+  .btn-foto{background:#f1f5f9;border:1.5px dashed #cbd5e1;color:#475569;font-size:12.5px;
+            font-weight:700;padding:7px 11px;border-radius:8px;cursor:pointer;font-family:inherit}
+  .btn-foto.has{background:#ecfdf5;border:1.5px solid #86efac;color:#166534}
+  .thumb{width:42px;height:42px;border-radius:8px;object-fit:cover;
+         border:1.5px solid var(--line);display:none;cursor:zoom-in}
+  .thumb.on{display:block}
+  .env{font-size:11.5px;color:var(--muted)}
   .tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.6px;padding:3px 7px;border-radius:5px;background:#fff7ed;color:#9a3412}
   .empty{text-align:center;color:var(--muted);font-size:13px;padding:22px 10px}
   .err-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:11px 13px;border-radius:10px;font-size:13.5px;margin-bottom:12px;display:none}
@@ -136,18 +144,12 @@
         <label>Nome completo <span class="req">*</span></label>
         <input id="f_nome" type="text" autocomplete="name" placeholder="Seu nome">
       </div>
-      <div class="two">
-        <div class="field">
-          <label>Matrícula</label>
-          <input id="f_matricula" type="text" inputmode="numeric" placeholder="Ex. 1234">
-        </div>
-        <div class="field">
-          <label>Turno</label>
-          <select id="f_turno">
-            <option value="">Selecione</option>
-            <option>1</option><option>2</option><option>3</option><option>Administrativo</option>
-          </select>
-        </div>
+      <div class="field">
+        <label>Turno</label>
+        <select id="f_turno">
+          <option value="">Selecione</option>
+          <option>1</option><option>2</option><option>3</option><option>Administrativo</option>
+        </select>
       </div>
       <div class="field">
         <label>Setor <span class="req">*</span></label>
@@ -229,6 +231,19 @@
     <div class="card">
       <h2>Itens da solicitação</h2>
       <div id="carrinho"><div class="empty">Nenhum item ainda.<br>Use a busca acima.</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Loja de preferência</h2>
+      <p style="font-size:13.5px;color:var(--muted);margin:0 0 12px">
+        Já sabe onde comprar? Cole o link da loja ou do produto.
+        O comprador usa como referência na cotação.
+      </p>
+      <div class="field" style="margin-bottom:0">
+        <label>Link de compra (opcional)</label>
+        <input id="f_link" type="url" inputmode="url" placeholder="https://www.loja.com.br/produto" autocomplete="off">
+        <div class="hint">Cole o endereço completo, começando com https://</div>
+      </div>
     </div>
 
     <div class="card">
@@ -486,6 +501,9 @@
       return;
     }
     box.innerHTML = itensSoc.map(function(it, i){
+      var temFoto = it.fotoPreview ? " on" : "";
+      var btnCls  = it.fotoPreview ? "btn-foto has" : "btn-foto";
+      var btnTxt  = it.fotoPreview ? "Trocar foto" : "Anexar foto";
       return '<div class="item">' +
         '<div class="top"><div style="flex:1">' +
           '<div class="name">' + esc(it.descricao) + '</div>' +
@@ -500,7 +518,15 @@
             }).join("") +
           '</select>' +
           '<span style="font-size:12px;color:#64748b">' + (it.tipo === "novo" ? '<span class="tag">ITEM NOVO</span>' : "") + '</span>' +
-        '</div></div>';
+        '</div>' +
+        '<div class="foto-row">' +
+          '<button class="' + btnCls + '" data-foto="' + i + '" type="button">' + btnTxt + '</button>' +
+          '<img class="thumb' + temFoto + '" data-thumb="' + i + '" alt="Foto do item"' +
+            (it.fotoPreview ? ' src="' + it.fotoPreview + '"' : '') + '>' +
+          (it.fotoPreview ? '<button class="del" data-limpa="' + i + '" type="button" style="font-size:11.5px">Remover foto</button>' : '') +
+          '<span class="env">' + (it.fotoPreview ? "Foto anexada" : "Até 5 MB") + '</span>' +
+        '</div>' +
+      '</div>';
     }).join("");
 
     Array.prototype.forEach.call(box.querySelectorAll("[data-del]"), function(b){
@@ -520,6 +546,88 @@
       sel.addEventListener("change", function(){
         itensSoc[Number(sel.getAttribute("data-un"))].unidade = sel.value;
       });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-foto]"), function(bt){
+      bt.addEventListener("click", function(){ escolherFoto(Number(bt.getAttribute("data-foto"))); });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-thumb]"), function(im){
+      im.addEventListener("click", function(){
+        if (im.src) window.open(im.src, "_blank");
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-limpa]"), function(bt){
+      bt.addEventListener("click", function(){
+        var i = Number(bt.getAttribute("data-limpa"));
+        if (itensSoc[i].fotoPreview) URL.revokeObjectURL(itensSoc[i].fotoPreview);
+        itensSoc[i].foto = null; itensSoc[i].fotoPreview = null;
+        renderCarrinho();
+      });
+    });
+  }
+
+  // ---------- FOTO DO ITEM ----------
+  var indiceFoto = -1;
+  var inputFoto = document.createElement("input");
+  inputFoto.type = "file";
+  inputFoto.accept = "image/*";
+  inputFoto.setAttribute("capture", "environment");
+  inputFoto.style.display = "none";
+  document.body.appendChild(inputFoto);
+
+  function escolherFoto(i){ indiceFoto = i; inputFoto.value = ""; inputFoto.click(); }
+
+  inputFoto.addEventListener("change", function(){
+    var f = inputFoto.files && inputFoto.files[0];
+    if (!f || indiceFoto < 0) return;
+    if (f.size > 12 * 1024 * 1024){ toast("Foto muito grande. Use até 12 MB."); return; }
+    var it = itensSoc[indiceFoto];
+    if (it.fotoPreview) URL.revokeObjectURL(it.fotoPreview);
+    it.foto = f;
+    it.fotoPreview = URL.createObjectURL(f);
+    renderCarrinho();
+    toast("Foto anexada");
+  });
+
+  // Reduz a foto antes de enviar. Mantem o envio rapido no 4G.
+  function comprimirFoto(arquivo, maxLado, qualidade){
+    return new Promise(function(res, rej){
+      var img = new Image();
+      var url = URL.createObjectURL(arquivo);
+      img.onload = function(){
+        var w = img.width, h = img.height;
+        var esc = Math.min(1, maxLado / Math.max(w, h));
+        var cw = Math.round(w * esc), ch = Math.round(h * esc);
+        var cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        cv.getContext("2d").drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function(b){
+          if (b) res(b); else rej(new Error("Falha ao processar a imagem"));
+        }, "image/jpeg", qualidade);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("Arquivo de imagem inválido")); };
+      img.src = url;
+    });
+  }
+
+  function nomeArquivo(){
+    var r = "";
+    try {
+      r = (crypto.randomUUID ? crypto.randomUUID() :
+           String(Date.now()) + "-" + Math.random().toString(36).slice(2));
+    } catch(e){ r = String(Date.now()) + "-" + Math.random().toString(36).slice(2); }
+    return r.replace(/-/g, "") + ".jpg";
+  }
+
+  function enviarFoto(blob){
+    var nome = nomeArquivo();
+    return fetch(CFG.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/soc-fotos/" + nome, {
+      method: "POST",
+      headers: { "apikey": CHAVE, "Content-Type": "image/jpeg", "cache-control": "3600" },
+      body: blob
+    }).then(function(r){
+      if (!r.ok) return r.text().then(function(t){ throw new Error("Storage " + r.status + ": " + t.slice(0, 120)); });
+      return nome;
     });
   }
 
@@ -575,7 +683,7 @@
       return it.quantidade + " " + it.unidade + " — " + esc(it.descricao);
     }).join("<br>");
     $("revisao").innerHTML =
-      linha("Solicitante", esc($("f_nome").value) + ($("f_matricula").value ? " · " + esc($("f_matricula").value) : "")) +
+      linha("Solicitante", esc($("f_nome").value)) +
       linha("Setor", esc($("f_setor").value) + ($("f_turno").value ? " · Turno " + esc($("f_turno").value) : "")) +
       linha("Contato", esc($("f_contato").value) || "—") +
       linha("Equipamento", esc($("f_equip").value) + ($("f_tag").value ? " · " + esc($("f_tag").value) : "")) +
@@ -583,6 +691,8 @@
       linha("Criticidade", esc($("f_crit").value)) +
       linha("Prazo desejado", fmt($("f_prazo").value)) +
       linha("Itens", itensTxt) +
+      linha("Link de compra", esc($("f_link").value) || "—") +
+      linha("Fotos", (itensSoc.filter(function(i){ return i.fotoPreview; }).length) + " anexada(s)") +
       linha("Justificativa", esc($("f_just").value));
   }
 
@@ -607,43 +717,75 @@
   $("btnEnviar").addEventListener("click", function(){
     var btn = this;
     if (!itensSoc.length){ mostrarErro("Adicione pelo menos um item."); return; }
+
+    var link = $("f_link").value.trim();
+    if (link && !/^https?:\/\//i.test(link)){
+      mostrarErro("O link de compra precisa começar com https://");
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = "Enviando...";
     mostrarErro(null);
 
-    var payload = {
-      solicitante_nome: $("f_nome").value.trim(),
-      matricula: $("f_matricula").value.trim(),
-      setor: $("f_setor").value,
-      turno: $("f_turno").value,
-      contato: $("f_contato").value.trim(),
-      equipamento: $("f_equip").value.trim(),
-      tag: $("f_tag").value.trim(),
-      tipo_demanda: $("f_tipo").value,
-      criticidade: $("f_crit").value,
-      justificativa: $("f_just").value.trim(),
-      prazo_desejado: $("f_prazo").value || null,
-      itens: itensSoc.map(function(it){
-        return {
-          item_id: it.item_id,
-          descricao: it.descricao,
-          especificacao: it.especificacao,
-          quantidade: it.quantidade,
-          unidade: it.unidade
-        };
-      }),
-      itens_novos: novos
-    };
+    var comFoto = itensSoc.filter(function(it){ return it.foto; }).length;
+    var enviadas = 0;
 
-    api("/rest/v1/rpc/abrir_soc", { method: "POST", body: JSON.stringify({ p: payload }) })
-      .then(function(res){
-        var numero = (res && res.numero) ? res.numero : "SOC registrada";
-        telaSucesso(numero, payload);
+    // 1. Sobe as fotos. Falha de foto nao impede a SOC.
+    var fila = Promise.resolve();
+    itensSoc.forEach(function(it){
+      if (!it.foto) return;
+      fila = fila.then(function(){
+        btn.textContent = "Enviando foto " + (comFoto - itensSoc.filter(function(x){ return x.foto && !x.foto_path; }).length) +
+                          " de " + comFoto + "...";
+        return comprimirFoto(it.foto, 1400, 0.72)
+          .then(enviarFoto)
+          .then(function(caminho){ it.foto_path = caminho; enviadas++; })
+          .catch(function(err){
+            console.warn("Falha no envio da foto:", err);
+            it.foto_path = null;
+          });
+      });
+    });
+
+    fila
+      .then(function(){
+        btn.textContent = "Enviando...";
+        var payload = {
+          solicitante_nome: $("f_nome").value.trim(),
+          setor: $("f_setor").value,
+          turno: $("f_turno").value,
+          contato: $("f_contato").value.trim(),
+          equipamento: $("f_equip").value.trim(),
+          tag: $("f_tag").value.trim(),
+          tipo_demanda: $("f_tipo").value,
+          criticidade: $("f_crit").value,
+          justificativa: $("f_just").value.trim(),
+          prazo_desejado: $("f_prazo").value || null,
+          link_compra: link || null,
+          foto_falhou: comFoto > 0 && enviadas === 0,
+          itens: itensSoc.map(function(it){
+            return {
+              item_id: it.item_id,
+              descricao: it.descricao,
+              especificacao: it.especificacao,
+              quantidade: it.quantidade,
+              unidade: it.unidade,
+              foto_path: it.foto_path || null
+            };
+          }),
+          itens_novos: novos
+        };
+        return api("/rest/v1/rpc/abrir_soc", { method: "POST", body: JSON.stringify({ p: payload }) })
+          .then(function(res){
+            var numero = (res && res.numero) ? res.numero : "SOC registrada";
+            telaSucesso(numero, payload);
+          });
       })
       .catch(function(err){
         console.error(err);
         var msg = "Não foi possível enviar.";
-        if (err.status === 404) msg = "Função do banco não encontrada. Rode o schema.sql no Supabase.";
+        if (err.status === 404) msg = "Função do banco não encontrada. Rode o v2_fotos_link.sql no Supabase.";
         else if (err.message) msg = err.message;
         mostrarErro(msg);
         btn.disabled = false;
@@ -657,14 +799,17 @@
 
     var linhas = [];
     linhas.push("*" + numero + "*");
-    linhas.push("Solicitante: " + p.solicitante_nome + (p.matricula ? " (" + p.matricula + ")" : ""));
+    linhas.push("Solicitante: " + p.solicitante_nome);
     linhas.push("Setor: " + p.setor + (p.turno ? " · Turno " + p.turno : ""));
     linhas.push("Equipamento: " + p.equipamento + (p.tag ? " / " + p.tag : ""));
     linhas.push("Tipo: " + p.tipo_demanda + " · Criticidade: " + p.criticidade);
     if (p.prazo_desejado) linhas.push("Prazo desejado: " + p.prazo_desejado.split("-").reverse().join("/"));
     linhas.push("");
     linhas.push("*Itens*");
-    itensSoc.forEach(function(it){ linhas.push("• " + it.quantidade + " " + it.unidade + " — " + it.descricao); });
+    itensSoc.forEach(function(it){
+      linhas.push("• " + it.quantidade + " " + it.unidade + " — " + it.descricao + (it.foto_path ? " (foto anexa)" : ""));
+    });
+    if (p.link_compra) { linhas.push(""); linhas.push("Loja de referência: " + p.link_compra); }
     linhas.push("");
     linhas.push("Motivo: " + p.justificativa);
 
@@ -705,7 +850,7 @@
 
   $("btnNova").addEventListener("click", function(){
     itensSoc = []; novos = []; renderCarrinho();
-    ["f_nome","f_matricula","f_contato","f_equip","f_tag","f_just","f_prazo"].forEach(function(id){ $(id).value = ""; });
+    ["f_nome","f_contato","f_equip","f_tag","f_just","f_prazo","f_link"].forEach(function(id){ $(id).value = ""; });
     $("footer").classList.remove("hide");
     irPara(1);
   });

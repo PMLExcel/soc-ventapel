@@ -519,6 +519,7 @@
         "<dt>Tipo</dt><dd>" + esc(s.tipo_demanda) + "</dd>" +
         "<dt>Criticidade</dt><dd>" + esc(s.criticidade) + "</dd>" +
         "<dt>Prazo desejado</dt><dd>" + dataOnly(s.prazo_desejado) + "</dd>" +
+        (s.link_compra ? "<dt>Link de compra</dt><dd><a href='" + esc(s.link_compra) + "' target='_blank' rel='noopener' style='color:#ea580c;word-break:break-all'>" + esc(s.link_compra) + "</a></dd>" : "") +
         "<dt>Aberta em</dt><dd>" + dataHora(s.aberta_em) + "</dd>" +
         "<dt>Justificativa</dt><dd>" + esc(s.justificativa || "—") + "</dd>" +
         (s.motivo_rejeicao ? "<dt>Motivo da rejeição</dt><dd style='color:#b91c1c'>" + esc(s.motivo_rejeicao) + "</dd>" : "") +
@@ -531,12 +532,19 @@
       req("/rest/v1/soc_itens?select=*&soc_id=eq." + s.id + "&order=id")
         .then(function(rows){
           if (!rows || !rows.length){ box.innerHTML = '<div class="empty">Sem itens.</div>'; return; }
-          box.innerHTML = "<table><thead><tr><th>Item</th><th>Especificação</th><th>Qtd</th></tr></thead><tbody>" +
+          box.innerHTML = "<table><thead><tr><th>Item</th><th>Especificação</th><th>Qtd</th><th>Foto</th></tr></thead><tbody>" +
             rows.map(function(i){
+              var f = i.foto_path
+                ? '<button class="btn btn-g" style="padding:5px 10px;font-size:11.5px" data-verfoto="' + esc(i.foto_path) + '">Ver foto</button>'
+                : '<span style="color:#94a3b8;font-size:12px">—</span>';
               return "<tr style='cursor:default'><td data-l='Item'>" + esc(i.descricao) + "</td>" +
                      "<td data-l='Especificação' style='color:#64748b;font-size:12.5px'>" + esc(i.especificacao || "—") + "</td>" +
-                     "<td data-l='Qtd'><b>" + i.quantidade + " " + esc(i.unidade) + "</b></td></tr>";
+                     "<td data-l='Qtd'><b>" + i.quantidade + " " + esc(i.unidade) + "</b></td>" +
+                     "<td data-l='Foto'>" + f + "</td></tr>";
             }).join("") + "</tbody></table>";
+          Array.prototype.forEach.call(box.querySelectorAll("[data-verfoto]"), function(b){
+            b.addEventListener("click", function(){ verFoto(b.getAttribute("data-verfoto")); });
+          });
         });
     } else if (abaFicha === "cot"){
       renderCotacoes(s, box);
@@ -727,6 +735,20 @@
     });
     var first = m.querySelector("input,textarea");
     if (first) first.focus();
+  }
+
+  // ---------------- FOTO ----------------
+  // Bucket privado: gera link assinado por 1 hora com o token do usuario.
+  function verFoto(caminho){
+    toast("Carregando foto...");
+    req("/storage/v1/object/sign/soc-fotos/" + caminho, {
+      method: "POST",
+      body: JSON.stringify({ expiresIn: 3600 })
+    }).then(function(d){
+      if (!d || !d.signedURL){ toast("Não foi possível abrir a foto"); return; }
+      var url = BASE + "/storage/v1" + d.signedURL.replace(/^\/storage\/v1/, "");
+      window.open(url, "_blank");
+    }).catch(function(e){ toast("Erro na foto: " + e.message); });
   }
 
   // ---------------- COTACOES ----------------
