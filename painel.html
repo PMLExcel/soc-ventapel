@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Compras — Ventapel</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --brand:#0f172a; --accent:#ea580c; --ok:#16a34a; --err:#dc2626; --warn:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:14px;padding:9px 11px;border:1.5px solid var(--line);
+       border-radius:9px;width:100%;outline:none;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  .hide{display:none!important}
+
+  /* LOGIN */
+  #login{position:fixed;inset:0;background:var(--brand);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+  #login .box{background:#fff;border-radius:16px;padding:28px;width:100%;max-width:380px}
+  #login h1{font-size:19px;margin:0 0 4px}
+  #login p{font-size:13px;color:var(--muted);margin:0 0 20px}
+  #login .field{margin-bottom:12px}
+  #login label{font-size:12.5px;font-weight:700;display:block;margin-bottom:5px;color:#334155}
+  #login .btn{width:100%;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:15px}
+  #login .erro{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;padding:9px 11px;border-radius:8px;font-size:12.5px;margin-bottom:12px;display:none}
+
+  header{background:var(--brand);color:#fff;padding:0 18px;display:flex;align-items:center;gap:24px;height:56px;position:sticky;top:0;z-index:50}
+  header .brand{font-weight:800;font-size:15px;letter-spacing:.2px;white-space:nowrap}
+  header .brand span{color:#94a3b8;font-weight:500;font-size:12px;display:block;letter-spacing:.3px}
+  nav{display:flex;gap:2px;flex:1;overflow-x:auto}
+  nav button{background:none;border:none;color:#94a3b8;font-size:13.5px;font-weight:600;padding:8px 12px;border-radius:7px;white-space:nowrap}
+  nav button:hover{background:rgba(255,255,255,.07);color:#e2e8f0}
+  nav button.on{background:rgba(255,255,255,.13);color:#fff}
+  header .user{font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:10px;white-space:nowrap}
+  header .user button{background:rgba(255,255,255,.1);border:none;color:#cbd5e1;padding:6px 11px;border-radius:7px;font-size:12px}
+
+  main{max-width:1240px;margin:0 auto;padding:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 12px;font-weight:800}
+
+  /* fila */
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:12.5px;font-weight:600;color:#475569;display:flex;gap:6px;align-items:center}
+  .chip.on{border-color:var(--brand);background:var(--brand);color:#fff}
+  .chip b{font-weight:800;font-size:11.5px;background:rgba(0,0,0,.07);padding:1px 6px;border-radius:9px}
+  .chip.on b{background:rgba(255,255,255,.2)}
+  .filtros{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:9px;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);
+     padding:8px 10px;border-bottom:1.5px solid var(--line);font-weight:800}
+  td{padding:10px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f8fafc}
+  .mono{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px}
+  .st{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.3px;padding:3px 8px;border-radius:5px;white-space:nowrap}
+  .crit-alta{color:#b45309;font-weight:700}
+  .crit-parada{color:#b91c1c;font-weight:800}
+  .alerta{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--err);margin-right:5px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px;font-size:13.5px}
+
+  /* drawer */
+  #drawer{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:80;display:flex;justify-content:flex-end}
+  #drawer .panel{background:var(--bg);width:100%;max-width:820px;overflow-y:auto;display:flex;flex-direction:column}
+  #drawer .top{background:#fff;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:14px;position:sticky;top:0;z-index:10}
+  #drawer .top h3{margin:0;font-size:17px;font-variant-numeric:tabular-nums}
+  #drawer .top .x{background:none;border:none;font-size:22px;color:var(--muted);line-height:1;padding:0 4px}
+  #drawer .body{padding:16px 18px 40px}
+  .tabs{display:flex;gap:2px;border-bottom:1.5px solid var(--line);margin-bottom:16px;overflow-x:auto}
+  .tabs button{background:none;border:none;padding:9px 13px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:2.5px solid transparent;white-space:nowrap}
+  .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:7px 12px;font-size:13.5px}
+  .kv dt{color:var(--muted);font-weight:600}
+  .kv dd{margin:0}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+  .btn{border:none;border-radius:9px;padding:10px 16px;font-size:13.5px;font-weight:700}
+  .btn-p{background:var(--accent);color:#fff}
+  .btn-d{background:var(--brand);color:#fff}
+  .btn-g{background:#fff;border:1.5px solid var(--line);color:#334155}
+  .btn-r{background:#fee2e2;color:#991b1b}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .timeline{font-size:13px}
+  .tl{display:flex;gap:12px;padding-bottom:16px;position:relative}
+  .tl:before{content:"";position:absolute;left:6px;top:16px;bottom:0;width:2px;background:var(--line)}
+  .tl:last-child:before{display:none}
+  .tl .dot{width:14px;height:14px;border-radius:50%;background:var(--brand);flex:0 0 14px;margin-top:3px;z-index:1;border:3px solid var(--bg)}
+  .tl .c{flex:1}
+  .tl .c b{font-size:13px}
+  .tl .c .m{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .cot{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .cot .c{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:#fff;position:relative}
+  .cot .c.win{border-color:var(--ok);background:#f0fdf4}
+  .cot .c .f{font-weight:800;font-size:13px;margin-bottom:8px}
+  .cot .c .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+  .cot .c .s{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .wtag{position:absolute;top:9px;right:9px;font-size:9.5px;font-weight:800;background:var(--ok);color:#fff;padding:2px 6px;border-radius:4px;letter-spacing:.5px}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal .box{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+  .modal .box h3{font-size:16px;margin:0 0 4px}
+  .modal .box p{font-size:12.5px;color:var(--muted);margin:0 0 16px}
+  .modal .box .f{margin-bottom:12px}
+  .modal .box label{font-size:12px;font-weight:700;display:block;margin-bottom:5px;color:#334155}
+  .modal .box .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .kpi .k{background:#fff;border:1px solid var(--line);border-radius:11px;padding:14px}
+  .kpi .k .n{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .kpi .k .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-top:2px}
+  .bar{height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-top:7px}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .rowb{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #f1f5f9}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:#0f172a;color:#fff;
+    padding:11px 18px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;z-index:200;pointer-events:none;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:820px){
+    header{gap:12px;height:auto;padding:10px 14px;flex-wrap:wrap}
+    header .brand span{display:none}
+    nav{order:3;width:100%;padding-bottom:2px}
+    .filtros{grid-template-columns:1fr 1fr}
+    table thead{display:none}
+    tbody tr{display:block;background:#fff;border:1px solid var(--line);border-radius:11px;margin-bottom:9px;padding:11px}
+    td{display:flex;justify-content:space-between;border:none;padding:3px 0}
+    td:before{content:attr(data-l);font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+    .kv{grid-template-columns:1fr}
+    #drawer .panel{max-width:100%}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="box">
+    <h1>Painel de Compras</h1>
+    <p>Solicitações de Compra · acesso do comprador</p>
+    <div class="erro" id="loginErro"></div>
+    <div class="field"><label>E-mail</label><input id="l_email" type="email" autocomplete="username" placeholder="seu.email@ventapel.com.br"></div>
+    <div class="field"><label>Senha</label><input id="l_senha" type="password" autocomplete="current-password"></div>
+    <button class="btn" id="btnLogin" type="button">Entrar</button>
+  </div>
+</div>
+
+<header>
+  <div class="brand">VENTAPEL<span>Compras / SOC</span></div>
+  <nav>
+    <button class="on" data-tab="fila">Fila</button>
+    <button data-tab="catalogo">Catálogo</button>
+    <button data-tab="novos">Itens novos</button>
+    <button data-tab="rel">Relatórios</button>
+  </nav>
+  <div class="user"><span id="uEmail"></span><button id="btnSair" type="button">Sair</button></div>
+</header>
+
+<main>
+  <!-- FILA -->
+  <section id="tab-fila">
+    <div class="chips" id="chips"></div>
+    <div class="card" style="padding:12px">
+      <div class="filtros">
+        <input id="q_busca" type="text" placeholder="Buscar por SOC, item, equipamento ou solicitante">
+        <select id="q_setor"><option value="">Todos os setores</option></select>
+        <select id="q_crit"><option value="">Toda criticidade</option><option>Parada de máquina</option><option>Alta</option><option>Normal</option><option>Baixa</option></select>
+        <select id="q_dias"><option value="">Qualquer tempo</option><option value="2">+2 dias no status</option><option value="5">+5 dias</option><option value="10">+10 dias</option></select>
+      </div>
+      <div id="lista"></div>
+    </div>
+  </section>
+
+  <!-- CATALOGO -->
+  <section id="tab-catalogo" class="hide">
+    <div class="card">
+      <h2>Novo item padronizado</h2>
+      <div id="catForm">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px">
+          <input id="c_codigo" placeholder="Código (ex. PAR-010)">
+          <select id="c_cat">
+            <option>Parafuso/Fixacao</option><option>Broca/Ferramenta de corte</option>
+            <option>Rolamento</option><option>Vedacao/Retentor</option><option>Transmissao</option>
+            <option>Eletrica</option><option>Hidraulica/Pneumatica</option><option>EPI</option>
+            <option>Lubrificante</option><option>Material de consumo</option><option>Servico</option><option>Outros</option>
+          </select>
+        </div>
+        <input id="c_desc" placeholder="Descrição curta (ex. Parafuso sextavado M12 x 60 mm)" style="margin-bottom:9px">
+        <textarea id="c_esp" placeholder="Especificação técnica obrigatória: material, norma, classe, medidas" style="min-height:70px;margin-bottom:9px"></textarea>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:11px">
+          <select id="c_un"><option>UN</option><option>PC</option><option>CX</option><option>KG</option><option>M</option><option>L</option><option>PAR</option></select>
+          <input id="c_forn" placeholder="Fornecedor usual">
+          <button class="btn btn-p" id="btnSalvarItem" type="button">Cadastrar</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Catálogo</h2>
+      <input id="q_cat" placeholder="Filtrar catálogo" style="margin-bottom:11px">
+      <div id="catLista"></div>
+    </div>
+  </section>
+
+  <!-- ITENS NOVOS -->
+  <section id="tab-novos" class="hide">
+    <div class="card">
+      <h2>Pedidos de cadastro vindos do formulário</h2>
+      <div id="novosLista"></div>
+    </div>
+  </section>
+
+  <!-- RELATORIOS -->
+  <section id="tab-rel" class="hide">
+    <div class="kpi" id="relKpi"></div>
+    <div style="height:14px"></div>
+    <div class="card"><h2>Tempo médio no status atual (dias)</h2><div id="relTempo"></div></div>
+    <div class="card"><h2>SOCs mais paradas</h2><div id="relParadas"></div></div>
+    <div class="card"><h2>Itens mais solicitados</h2><div id="relItens"></div></div>
+    <div class="card"><h2>Motivos de rejeição</h2><div id="relRej"></div></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  "use strict";
+  var CFG = window.SOC_CONFIG || {};
+  var BASE = (CFG.SUPABASE_URL || "").replace(/\/$/, "");
+  var ANON = CFG.SUPABASE_ANON_KEY || "";
+  var token = null;
+  var socs = [];
+  var catalogo = [];
+  var filtroStatus = "";
+  var atual = null;
+  var abaFicha = "resumo";
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  var STATUS = [
+    "Solicitada","Em Análise","Aprovada","Rejeitada","Em Cotação","Cotação Aprovada",
+    "OC Emitida","OC Aprovada","Pedido Enviado","Comprado","Em Trânsito","Recebido",
+    "Cancelada","Devolvida"
+  ];
+  var COR = {
+    "Solicitada":"#64748b","Em Análise":"#f59e0b","Aprovada":"#16a34a","Rejeitada":"#dc2626",
+    "Em Cotação":"#0891b2","Cotação Aprovada":"#0d9488","OC Emitida":"#7c3aed","OC Aprovada":"#6d28d9",
+    "Pedido Enviado":"#4f46e5","Comprado":"#2563eb","Em Trânsito":"#d97706","Recebido":"#059669",
+    "Cancelada":"#475569","Devolvida":"#b91c1c"
+  };
+
+  function toast(m){
+    var t = $("toast"); t.textContent = m; t.classList.add("show");
+    clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove("show"); }, 2800);
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function stBadge(s){
+    var c = COR[s] || "#64748b";
+    return '<span class="st" style="background:' + c + '1a;color:' + c + '">' + esc(s) + "</span>";
+  }
+  function dataHora(iso){
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d)) return "—";
+    return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
+  }
+  function dataOnly(iso){
+    if (!iso) return "—";
+    var d = new Date(iso); if (isNaN(d)) return "—";
+    return d.toLocaleDateString("pt-BR");
+  }
+  function dias(iso){
+    if (!iso) return 0;
+    return Math.max(0, (Date.now() - new Date(iso).getTime()) / 86400000);
+  }
+  function dinheiro(v){
+    if (v === null || v === undefined || v === "") return "—";
+    return Number(v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  // ---------------- API ----------------
+  function req(path, opts){
+    opts = opts || {};
+    var h = { "apikey": ANON, "Content-Type": "application/json" };
+    if (token) h["Authorization"] = "Bearer " + token;
+    else h["Authorization"] = "Bearer " + ANON;
+    if (opts.prefer) h["Prefer"] = opts.prefer;
+    if (opts.headers) for (var k in opts.headers) h[k] = opts.headers[k];
+    return fetch(BASE + path, { method: opts.method || "GET", headers: h, body: opts.body })
+      .then(function(r){
+        return r.text().then(function(txt){
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = txt; }
+          if (!r.ok){
+            var m = "Erro " + r.status;
+            if (data && data.message) m += ": " + data.message;
+            if (data && data.hint) m += " (" + data.hint + ")";
+            if (r.status === 401) m = "Sessão expirada. Entre novamente.";
+            var e = new Error(m); e.status = r.status; throw e;
+          }
+          return data;
+        });
+      });
+  }
+
+  function login(email, senha){
+    return fetch(BASE + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { "apikey": ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: senha })
+    }).then(function(r){
+      return r.json().then(function(d){
+        if (!r.ok) throw new Error(d.error_description || d.msg || "Credenciais inválidas.");
+        token = d.access_token;
+        try { sessionStorage.setItem("soc_token", token); } catch(e){}
+        return d;
+      });
+    });
+  }
+
+  // ---------------- LOGIN ----------------
+  $("btnLogin").addEventListener("click", function(){
+    var b = this; b.disabled = true; b.textContent = "Entrando...";
+    $("loginErro").style.display = "none";
+    if (!BASE || BASE.indexOf("SEU-PROJETO") > -1){
+      $("loginErro").textContent = "Preencha config.js com a URL e a chave do Supabase.";
+      $("loginErro").style.display = "block";
+      b.disabled = false; b.textContent = "Entrar"; return;
+    }
+    login($("l_email").value.trim(), $("l_senha").value)
+      .then(function(d){
+        $("login").classList.add("hide");
+        $("uEmail").textContent = d.user ? d.user.email : "";
+        iniciar();
+      })
+      .catch(function(e){
+        $("loginErro").textContent = e.message;
+        $("loginErro").style.display = "block";
+      })
+      .finally(function(){ b.disabled = false; b.textContent = "Entrar"; });
+  });
+  $("l_senha").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnLogin").click(); });
+
+  $("btnSair").addEventListener("click", function(){
+    token = null;
+    try { sessionStorage.removeItem("soc_token"); } catch(e){}
+    location.reload();
+  });
+
+  // ---------------- NAV ----------------
+  Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(b){
+    b.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      ["fila","catalogo","novos","rel"].forEach(function(t){ $("tab-" + t).classList.add("hide"); });
+      $("tab-" + b.getAttribute("data-tab")).classList.remove("hide");
+      if (b.getAttribute("data-tab") === "rel") renderRelatorios();
+      if (b.getAttribute("data-tab") === "catalogo") renderCatalogo();
+      if (b.getAttribute("data-tab") === "novos") renderNovos();
+    });
+  });
+
+  // ---------------- DADOS ----------------
+  function iniciar(){
+    carregarSocs().then(function(){ renderChips(); renderLista(); });
+  }
+
+  function carregarSocs(){
+    return req("/rest/v1/socs?select=*&order=aberta_em.desc&limit=1000")
+      .then(function(rows){ socs = rows || []; })
+      .catch(function(e){ toast("Falha ao carregar SOCs: " + e.message); });
+  }
+
+  function renderChips(){
+    var cont = {};
+    socs.forEach(function(s){ cont[s.status] = (cont[s.status] || 0) + 1; });
+    var html = '<button class="chip' + (filtroStatus === "" ? " on" : "") + '" data-st=""><span>Todas</span><b>' + socs.length + "</b></button>";
+    STATUS.forEach(function(s){
+      if (!cont[s]) return;
+      html += '<button class="chip' + (filtroStatus === s ? " on" : "") + '" data-st="' + esc(s) + '">' +
+        '<span style="width:7px;height:7px;border-radius:50%;background:' + COR[s] + ';display:inline-block"></span>' +
+        esc(s) + "<b>" + cont[s] + "</b></button>";
+    });
+    $("chips").innerHTML = html;
+    Array.prototype.forEach.call($("chips").querySelectorAll(".chip"), function(c){
+      c.addEventListener("click", function(){
+        filtroStatus = c.getAttribute("data-st");
+        renderChips(); renderLista();
+      });
+    });
+  }
+
+  function renderLista(){
+    var q = ($("q_busca").value || "").toLowerCase().trim();
+    var setor = $("q_setor").value;
+    var crit = $("q_crit").value;
+    var dmin = parseFloat($("q_dias").value) || 0;
+
+    var lista = socs.filter(function(s){
+      if (filtroStatus && s.status !== filtroStatus) return false;
+      if (setor && s.setor !== setor) return false;
+      if (crit && s.criticidade !== crit) return false;
+      if (dmin && dias(s.status_desde) < dmin) return false;
+      if (q){
+        var alvo = [s.numero, s.solicitante_nome, s.equipamento, s.tag, s.setor, s.oc_fornecedor].join(" ").toLowerCase();
+        if (alvo.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    if (!lista.length){
+      $("lista").innerHTML = '<div class="empty">Nenhuma SOC com esses filtros.</div>';
+      return;
+    }
+
+    var html = "<table><thead><tr>" +
+      "<th>SOC</th><th>Solicitante</th><th>Equipamento</th><th>Criticidade</th>" +
+      "<th>Status</th><th>Tempo</th><th>Prazo</th></tr></thead><tbody>";
+    lista.forEach(function(s){
+      var d = dias(s.status_desde);
+      var urgente = s.criticidade === "Parada de máquina" && d > 2;
+      var atrasado = s.prazo_desejado && new Date(s.prazo_desejado) < new Date() &&
+                     ["Recebido","Cancelada","Devolvida"].indexOf(s.status) === -1;
+      html += '<tr data-id="' + s.id + '">' +
+        '<td data-l="SOC"><span class="mono">' + esc(s.numero) + "</span></td>" +
+        '<td data-l="Solicitante">' + esc(s.solicitante_nome) + '<div style="font-size:11.5px;color:#64748b">' + esc(s.setor) + "</div></td>" +
+        '<td data-l="Equipamento">' + esc(s.equipamento || "—") + (s.tag ? ' <span style="color:#64748b;font-size:11.5px">' + esc(s.tag) + "</span>" : "") + "</td>" +
+        '<td data-l="Criticidade"><span class="' + (s.criticidade === "Parada de máquina" ? "crit-parada" : (s.criticidade === "Alta" ? "crit-alta" : "")) + '">' + esc(s.criticidade) + "</span></td>" +
+        '<td data-l="Status">' + (urgente ? '<span class="alerta"></span>' : "") + stBadge(s.status) + "</td>" +
+        '<td data-l="Tempo" style="font-weight:700;' + (urgente ? "color:#b91c1c" : "") + '">' + d.toFixed(1).replace(".", ",") + " d</td>" +
+        '<td data-l="Prazo" style="' + (atrasado ? "color:#b91c1c;font-weight:700" : "") + '">' + dataOnly(s.prazo_desejado) + "</td>" +
+        "</tr>";
+    });
+    html += "</tbody></table>";
+    $("lista").innerHTML = html;
+    Array.prototype.forEach.call($("lista").querySelectorAll("tbody tr"), function(tr){
+      tr.addEventListener("click", function(){ abrirFicha(Number(tr.getAttribute("data-id"))); });
+    });
+  }
+
+  ["q_busca","q_setor","q_crit","q_dias"].forEach(function(id){
+    var el = $(id);
+    el.addEventListener(id === "q_busca" ? "input" : "change", renderLista);
+  });
+
+  function preencherSetores(){
+    var set = {};
+    socs.forEach(function(s){ if (s.setor) set[s.setor] = 1; });
+    var sel = $("q_setor");
+    var atualv = sel.value;
+    sel.innerHTML = '<option value="">Todos os setores</option>' +
+      Object.keys(set).sort().map(function(s){ return '<option>' + esc(s) + "</option>"; }).join("");
+    sel.value = atualv;
+  }
+
+  // ---------------- FICHA ----------------
+  function abrirFicha(id){
+    var s = socs.filter(function(x){ return x.id === id; })[0];
+    if (!s) return;
+    atual = s; abaFicha = "resumo";
+    var sobrepoe = document.createElement("div");
+    sobrepoe.id = "drawer";
+    sobrepoe.innerHTML = '<div class="panel"><div class="top">' +
+      '<div><h3>' + esc(s.numero) + "</h3>" +
+      '<div style="margin-top:5px">' + stBadge(s.status) +
+      ' <span style="font-size:12px;color:#64748b">há ' + dias(s.status_desde).toFixed(1).replace(".", ",") + " d</span></div></div>" +
+      '<button class="x" type="button">&times;</button></div>' +
+      '<div class="body"><div class="tabs">' +
+      '<button class="on" data-f="resumo">Resumo</button>' +
+      '<button data-f="itens">Itens</button>' +
+      '<button data-f="cot">Cotações</button>' +
+      '<button data-f="hist">Histórico</button>' +
+      '<button data-f="com">Comentários</button>' +
+      '</div><div id="fichaBody"></div></div></div>';
+    document.body.appendChild(sobrepoe);
+    Array.prototype.forEach.call(sobrepoe.querySelectorAll(".tabs button"), function(b){
+      b.addEventListener("click", function(){
+        Array.prototype.forEach.call(sobrepoe.querySelectorAll(".tabs button"), function(x){ x.classList.remove("on"); });
+        b.classList.add("on"); abaFicha = b.getAttribute("data-f"); renderFicha();
+      });
+    });
+    sobrepoe.querySelector(".x").addEventListener("click", fecharFicha);
+    sobrepoe.addEventListener("click", function(e){ if (e.target === sobrepoe) fecharFicha(); });
+    renderFicha();
+  }
+
+  function fecharFicha(){
+    var d = $("drawer");
+    if (d) d.remove();
+    atual = null;
+  }
+
+  function renderFicha(){
+    if (!atual) return;
+    var s = atual;
+    var box = $("fichaBody");
+    if (abaFicha === "resumo"){
+      box.innerHTML = '<dl class="kv">' +
+        "<dt>Solicitante</dt><dd>" + esc(s.solicitante_nome) + (s.matricula ? " · " + esc(s.matricula) : "") + "</dd>" +
+        "<dt>Setor / Turno</dt><dd>" + esc(s.setor) + (s.turno ? " · " + esc(s.turno) : "") + "</dd>" +
+        "<dt>Contato</dt><dd>" + esc(s.contato || "—") + "</dd>" +
+        "<dt>Equipamento</dt><dd>" + esc(s.equipamento || "—") + (s.tag ? " · TAG " + esc(s.tag) : "") + "</dd>" +
+        "<dt>Tipo</dt><dd>" + esc(s.tipo_demanda) + "</dd>" +
+        "<dt>Criticidade</dt><dd>" + esc(s.criticidade) + "</dd>" +
+        "<dt>Prazo desejado</dt><dd>" + dataOnly(s.prazo_desejado) + "</dd>" +
+        "<dt>Aberta em</dt><dd>" + dataHora(s.aberta_em) + "</dd>" +
+        "<dt>Justificativa</dt><dd>" + esc(s.justificativa || "—") + "</dd>" +
+        (s.motivo_rejeicao ? "<dt>Motivo da rejeição</dt><dd style='color:#b91c1c'>" + esc(s.motivo_rejeicao) + "</dd>" : "") +
+        (s.oc_numero ? "<dt>OC</dt><dd>" + esc(s.oc_numero) + " · " + esc(s.oc_fornecedor || "") + " · R$ " + dinheiro(s.oc_valor_total) + "</dd>" : "") +
+        (s.oc_aprovador ? "<dt>OC aprovada por</dt><dd>" + esc(s.oc_aprovador) + " em " + dataHora(s.oc_aprovada_em) + "</dd>" : "") +
+        (s.nf_numero ? "<dt>Nota fiscal</dt><dd>" + esc(s.nf_numero) + " · recebido por " + esc(s.recebido_por || "—") + "</dd>" : "") +
+        (s.divergencia ? "<dt>Divergência</dt><dd style='color:#b91c1c'>" + esc(s.divergencia) + "</dd>" : "") +
+        "</dl>" + botoesAcao(s);
+    } else if (abaFicha === "itens"){
+      req("/rest/v1/soc_itens?select=*&soc_id=eq." + s.id + "&order=id")
+        .then(function(rows){
+          if (!rows || !rows.length){ box.innerHTML = '<div class="empty">Sem itens.</div>'; return; }
+          box.innerHTML = "<table><thead><tr><th>Item</th><th>Especificação</th><th>Qtd</th></tr></thead><tbody>" +
+            rows.map(function(i){
+              return "<tr style='cursor:default'><td data-l='Item'>" + esc(i.descricao) + "</td>" +
+                     "<td data-l='Especificação' style='color:#64748b;font-size:12.5px'>" + esc(i.especificacao || "—") + "</td>" +
+                     "<td data-l='Qtd'><b>" + i.quantidade + " " + esc(i.unidade) + "</b></td></tr>";
+            }).join("") + "</tbody></table>";
+        });
+    } else if (abaFicha === "cot"){
+      renderCotacoes(s, box);
+    } else if (abaFicha === "hist"){
+      req("/rest/v1/historico?select=*&soc_id=eq." + s.id + "&order=criado_em.desc")
+        .then(function(rows){
+          if (!rows || !rows.length){ box.innerHTML = '<div class="empty">Sem histórico.</div>'; return; }
+          box.innerHTML = '<div class="timeline">' + rows.map(function(h){
+            return '<div class="tl"><div class="dot"></div><div class="c"><b>' + esc(h.status_novo) + "</b>" +
+              '<div class="m">' + dataHora(h.criado_em) + (h.usuario ? " · " + esc(h.usuario) : "") + "</div>" +
+              (h.comentario ? '<div style="font-size:12.5px;margin-top:3px;color:#334155">' + esc(h.comentario) + "</div>" : "") +
+              "</div></div>";
+          }).join("") + "</div>";
+        });
+    } else {
+      renderComentarios(s, box);
+    }
+  }
+
+  function botoesAcao(s){
+    var b = [];
+    var st = s.status;
+    if (st === "Solicitada") b.push(["Em Análise", 'data-acao="analise"', "btn-d"]);
+    if (st === "Em Análise"){ b.push(["Aprovar", 'data-acao="aprovar"', "btn-p"]); b.push(["Rejeitar", 'data-acao="rejeitar"', "btn-r"]); }
+    if (st === "Aprovada") b.push(["Iniciar cotação", 'data-acao="cotacao"', "btn-d"]);
+    if (st === "Em Cotação") b.push(["Aprovar cotação", 'data-acao="aprovar_cot"', "btn-p"]);
+    if (st === "Cotação Aprovada") b.push(["Emitir OC", 'data-acao="emitir_oc"', "btn-d"]);
+    if (st === "OC Emitida") b.push(["Aprovar OC", 'data-acao="aprovar_oc"', "btn-p"]);
+    if (st === "OC Aprovada") b.push(["Enviar pedido ao fornecedor", 'data-acao="enviar"', "btn-d"]);
+    if (st === "Pedido Enviado") b.push(["Fornecedor confirmou", 'data-acao="comprado"', "btn-p"]);
+    if (st === "Comprado") b.push(["Marcar em trânsito", 'data-acao="transito"', "btn-d"]);
+    if (st === "Em Trânsito") b.push(["Registrar recebimento", 'data-acao="receber"', "btn-p"]);
+    if (st === "Rejeitada") b.push(["Reabrir e aprovar", 'data-acao="aprovar"', "btn-p"]);
+    if (["Recebido","Cancelada","Devolvida"].indexOf(st) === -1) b.push(["Cancelar SOC", 'data-acao="cancelar"', "btn-r"]);
+    if (!b.length) return "";
+    return '<div class="acoes">' + b.map(function(x){
+      return '<button class="btn ' + x[2] + '" ' + x[1] + ' type="button">' + x[0] + "</button>";
+    }).join("") + "</div>";
+  }
+
+  // delegação de clique das ações
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-acao]") : null;
+    if (!btn || !atual) return;
+    var acao = btn.getAttribute("data-acao");
+    executarAcao(acao);
+  });
+
+  function mudarStatus(novo, campos, comentario){
+    var s = atual;
+    var anterior = s.status;
+    var patch = Object.assign({ status: novo, status_desde: new Date().toISOString(),
+                                atualizado_em: new Date().toISOString() }, campos || {});
+    return req("/rest/v1/socs?id=eq." + s.id, { method: "PATCH", body: JSON.stringify(patch), prefer: "return=minimal" })
+      .then(function(){
+        return req("/rest/v1/historico", { method: "POST", prefer: "return=minimal", body: JSON.stringify([{
+          soc_id: s.id, status_anterior: anterior, status_novo: novo,
+          usuario: $("uEmail").textContent || "comprador", comentario: comentario || null
+        }])});
+      })
+      .then(function(){
+        Object.assign(s, patch);
+        toast("Status alterado para " + novo);
+        renderChips(); renderLista(); renderFicha();
+        var topo = document.querySelector("#drawer .top");
+        if (topo) topo.querySelector("h3").nextElementSibling.innerHTML = stBadge(novo) +
+          ' <span style="font-size:12px;color:#64748b">agora</span>';
+      })
+      .catch(function(err){ toast("Erro: " + err.message); });
+  }
+
+  function executarAcao(acao){
+    var s = atual;
+    if (acao === "analise") return mudarStatus("Em Análise", null, "Análise iniciada pelo comprador");
+
+    if (acao === "aprovar"){
+      return pedir("Aprovar SOC", "A solicitação segue para cotação.", [], function(){
+        return mudarStatus("Aprovada", { motivo_rejeicao: null }, "SOC aprovada");
+      });
+    }
+    if (acao === "rejeitar"){
+      return pedir("Rejeitar SOC", "Explique o motivo. O solicitante recebe a devolutiva.", [
+        { id: "motivo", label: "Motivo da rejeição", type: "textarea", required: true }
+      ], function(v){
+        if (!v.motivo || v.motivo.length < 5){ toast("Escreva o motivo"); return false; }
+        return mudarStatus("Rejeitada", { motivo_rejeicao: v.motivo }, v.motivo);
+      });
+    }
+    if (acao === "cotacao"){
+      return pedir("Iniciar cotação", "Registre ao menos 3 fornecedores na aba Cotações.", [], function(){
+        return mudarStatus("Em Cotação", null, "Cotação iniciada");
+      });
+    }
+    if (acao === "aprovar_cot"){
+      return aprovarCotacao();
+    }
+    if (acao === "emitir_oc"){
+      return pedir("Emitir Ordem de Compra", "Informe os dados da OC emitida.", [
+        { id: "oc_numero", label: "Número da OC", required: true },
+        { id: "oc_fornecedor", label: "Fornecedor vencedor", required: true },
+        { id: "oc_valor_total", label: "Valor total (R$)", type: "number", required: true }
+      ], function(v){
+        if (!v.oc_numero || !v.oc_fornecedor){ toast("Preencha número e fornecedor"); return false; }
+        return mudarStatus("OC Emitida", {
+          oc_numero: v.oc_numero, oc_fornecedor: v.oc_fornecedor,
+          oc_valor_total: parseFloat(v.oc_valor_total) || null
+        }, "OC " + v.oc_numero + " emitida");
+      });
+    }
+    if (acao === "aprovar_oc"){
+      return pedir("Aprovar OC", "Registre quem aprovou a ordem de compra.", [
+        { id: "oc_aprovador", label: "Aprovador", required: true }
+      ], function(v){
+        if (!v.oc_aprovador){ toast("Informe o aprovador"); return false; }
+        return mudarStatus("OC Aprovada", {
+          oc_aprovador: v.oc_aprovador, oc_aprovada_em: new Date().toISOString()
+        }, "OC aprovada por " + v.oc_aprovador);
+      });
+    }
+    if (acao === "enviar"){
+      return pedir("Enviar pedido", "Confirme o envio ao fornecedor.", [], function(){
+        return mudarStatus("Pedido Enviado", { pedido_enviado_em: new Date().toISOString() }, "Pedido enviado ao fornecedor");
+      });
+    }
+    if (acao === "comprado"){
+      return pedir("Fornecedor confirmou", "Registre a confirmação do fornecedor.", [], function(){
+        return mudarStatus("Comprado", { fornecedor_confirmou_em: new Date().toISOString() }, "Fornecedor confirmou o pedido");
+      });
+    }
+    if (acao === "transito"){
+      return pedir("Em trânsito", "Dados do despacho.", [
+        { id: "transportadora", label: "Transportadora" },
+        { id: "previsao_entrega", label: "Previsão de entrega", type: "date" }
+      ], function(v){
+        return mudarStatus("Em Trânsito", {
+          transportadora: v.transportadora || null,
+          despachado_em: new Date().toISOString(),
+          previsao_entrega: v.previsao_entrega || null
+        }, "Despachado" + (v.transportadora ? " via " + v.transportadora : ""));
+      });
+    }
+    if (acao === "receber"){
+      return pedir("Registrar recebimento", "Confira a nota fiscal e a quantidade.", [
+        { id: "nf_numero", label: "Número da NF", required: true },
+        { id: "recebido_por", label: "Recebido por", required: true },
+        { id: "divergencia", label: "Divergência (deixe vazio se estiver correto)", type: "textarea" }
+      ], function(v){
+        if (!v.nf_numero || !v.recebido_por){ toast("Informe NF e recebedor"); return false; }
+        return mudarStatus("Recebido", {
+          nf_numero: v.nf_numero, recebido_por: v.recebido_por,
+          recebido_em: new Date().toISOString(),
+          divergencia: v.divergencia || null
+        }, "Recebido. NF " + v.nf_numero + (v.divergencia ? " com divergência" : ""));
+      });
+    }
+    if (acao === "cancelar"){
+      return pedir("Cancelar SOC", "A SOC será encerrada. Explique o motivo.", [
+        { id: "motivo", label: "Motivo", type: "textarea", required: true }
+      ], function(v){
+        if (!v.motivo){ toast("Escreva o motivo"); return false; }
+        return mudarStatus("Cancelada", null, "Cancelada: " + v.motivo);
+      });
+    }
+  }
+
+  function pedir(titulo, texto, campos, cb){
+    var m = document.createElement("div");
+    m.className = "modal";
+    m.innerHTML = '<div class="box"><h3>' + esc(titulo) + "</h3><p>" + esc(texto) + "</p>" +
+      campos.map(function(c){
+        var inp = c.type === "textarea"
+          ? '<textarea id="m_' + c.id + '" style="min-height:70px"></textarea>'
+          : '<input id="m_' + c.id + '" type="' + (c.type || "text") + '">';
+        return '<div class="f"><label>' + esc(c.label) + (c.required ? " *" : "") + "</label>" + inp + "</div>";
+      }).join("") +
+      '<div class="btns"><button class="btn btn-g" data-cancel type="button">Voltar</button>' +
+      '<button class="btn btn-p" data-ok type="button">Confirmar</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelector("[data-cancel]").addEventListener("click", function(){ m.remove(); });
+    m.addEventListener("click", function(e){ if (e.target === m) m.remove(); });
+    m.querySelector("[data-ok]").addEventListener("click", function(){
+      var v = {};
+      campos.forEach(function(c){ v[c.id] = ($("m_" + c.id).value || "").trim(); });
+      var r = cb(v);
+      if (r === false) return;
+      m.remove();
+      if (r && r.catch) r.catch(function(e){ toast("Erro: " + e.message); });
+    });
+    var first = m.querySelector("input,textarea");
+    if (first) first.focus();
+  }
+
+  // ---------------- COTACOES ----------------
+  function renderCotacoes(s, box){
+    req("/rest/v1/cotacoes?select=*&soc_id=eq." + s.id + "&order=preco_unitario.asc")
+      .then(function(rows){
+        rows = rows || [];
+        var html = "";
+        if (rows.length){
+          html += '<div class="cot">' + rows.map(function(c){
+            return '<div class="c' + (c.vencedora ? " win" : "") + '">' +
+              (c.vencedora ? '<span class="wtag">VENCEDORA</span>' : "") +
+              '<div class="f">' + esc(c.fornecedor) + "</div>" +
+              '<div class="v">R$ ' + dinheiro(c.preco_unitario) + "</div>" +
+              '<div class="s">Prazo: ' + (c.prazo_dias || "—") + " dias</div>" +
+              '<div class="s">' + esc(c.condicao_pagamento || "—") + "</div>" +
+              '<div class="s">Frete: R$ ' + dinheiro(c.frete || 0) + "</div></div>";
+          }).join("") + "</div>";
+        } else {
+          html = '<div class="empty">Nenhuma cotação registrada.</div>';
+        }
+        if (["Em Cotação","Cotação Aprovada"].indexOf(s.status) > -1){
+          html += '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">' +
+            "<h2 style='font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#64748b;margin:0 0 10px'>Registrar cotação</h2>" +
+            '<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr auto;gap:8px">' +
+            '<input id="nc_forn" placeholder="Fornecedor">' +
+            '<input id="nc_preco" type="number" step="0.01" placeholder="Preço unit.">' +
+            '<input id="nc_prazo" type="number" placeholder="Prazo dias">' +
+            '<input id="nc_frete" type="number" step="0.01" placeholder="Frete">' +
+            '<button class="btn btn-d" id="btnCot" type="button">+</button></div></div>';
+        }
+        box.innerHTML = html;
+        var b = $("btnCot");
+        if (b) b.addEventListener("click", function(){
+          var forn = $("nc_forn").value.trim();
+          if (!forn){ toast("Informe o fornecedor"); return; }
+          req("/rest/v1/cotacoes", { method: "POST", prefer: "return=minimal", body: JSON.stringify([{
+            soc_id: s.id, fornecedor: forn,
+            preco_unitario: parseFloat($("nc_preco").value) || null,
+            prazo_dias: parseInt($("nc_prazo").value) || null,
+            frete: parseFloat($("nc_frete").value) || 0
+          }])}).then(function(){ toast("Cotação registrada"); renderFicha(); })
+             .catch(function(e){ toast("Erro: " + e.message); });
+        });
+      });
+  }
+
+  function aprovarCotacao(){
+    var s = atual;
+    return req("/rest/v1/cotacoes?select=*&soc_id=eq." + s.id)
+      .then(function(rows){
+        rows = rows || [];
+        if (rows.length < 3){
+          return pedir("Cotação única", "Menos de 3 fornecedores. Justifique a cotação única.", [
+            { id: "just", label: "Justificativa", type: "textarea", required: true }
+          ], function(v){
+            if (!v.just || v.just.length < 10){ toast("Justifique com pelo menos 10 caracteres"); return false; }
+            return confirmarVencedora(s, v.just);
+          });
+        }
+        return confirmarVencedora(s, null);
+      });
+  }
+
+  function confirmarVencedora(s, just){
+    return req("/rest/v1/cotacoes?select=*&soc_id=eq." + s.id + "&order=preco_unitario.asc")
+      .then(function(rows){
+        rows = rows || [];
+        if (!rows.length){ toast("Registre ao menos uma cotação"); return; }
+        var opts = rows.map(function(c, i){
+          return { label: c.fornecedor + " — R$ " + dinheiro(c.preco_unitario), value: String(c.id) };
+        });
+        var m = document.createElement("div");
+        m.className = "modal";
+        m.innerHTML = '<div class="box"><h3>Aprovar cotação</h3><p>Escolha a proposta vencedora.</p>' +
+          '<div class="f"><label>Fornecedor vencedor</label><select id="m_venc">' +
+          opts.map(function(o){ return '<option value="' + o.value + '">' + esc(o.label) + "</option>"; }).join("") +
+          "</select></div>" +
+          '<div class="btns"><button class="btn btn-g" data-cancel type="button">Voltar</button>' +
+          '<button class="btn btn-p" data-ok type="button">Aprovar</button></div></div>';
+        document.body.appendChild(m);
+        m.querySelector("[data-cancel]").addEventListener("click", function(){ m.remove(); });
+        m.querySelector("[data-ok]").addEventListener("click", function(){
+          var id = $("m_venc").value;
+          m.remove();
+          req("/rest/v1/cotacoes?id=eq." + id, { method: "PATCH", prefer: "return=minimal",
+            body: JSON.stringify({ vencedora: true }) })
+            .then(function(){
+              var venc = rows.filter(function(r){ return String(r.id) === id; })[0];
+              return mudarStatus("Cotação Aprovada", {
+                cotacao_unica_justificativa: just || null
+              }, "Cotação aprovada. Vencedora: " + (venc ? venc.fornecedor : ""));
+            })
+            .catch(function(e){ toast("Erro: " + e.message); });
+        });
+      });
+  }
+
+  // ---------------- COMENTARIOS ----------------
+  function renderComentarios(s, box){
+    req("/rest/v1/comentarios?select=*&soc_id=eq." + s.id + "&order=criado_em.desc")
+      .then(function(rows){
+        rows = rows || [];
+        box.innerHTML = '<div style="display:flex;gap:8px;margin-bottom:16px">' +
+          '<input id="cm_txt" placeholder="Escrever comentário">' +
+          '<button class="btn btn-d" id="btnCom" type="button">Enviar</button></div>' +
+          (rows.length ? rows.map(function(c){
+            return '<div style="border-bottom:1px solid #f1f5f9;padding:10px 0">' +
+              '<div style="font-size:12px;color:#64748b">' + esc(c.autor || "comprador") + " · " + dataHora(c.criado_em) + "</div>" +
+              '<div style="margin-top:3px">' + esc(c.texto) + "</div></div>";
+          }).join("") : '<div class="empty">Sem comentários.</div>');
+        $("btnCom").addEventListener("click", function(){
+          var t = $("cm_txt").value.trim();
+          if (!t) return;
+          req("/rest/v1/comentarios", { method: "POST", prefer: "return=minimal", body: JSON.stringify([{
+            soc_id: s.id, autor: $("uEmail").textContent || "comprador", texto: t
+          }])}).then(function(){ renderFicha(); }).catch(function(e){ toast("Erro: " + e.message); });
+        });
+      });
+  }
+
+  // ---------------- CATALOGO ----------------
+  function carregarCatalogo(){
+    return req("/rest/v1/itens_catalogo?select=*&order=descricao&limit=2000")
+      .then(function(rows){ catalogo = rows || []; })
+      .catch(function(e){ toast("Erro no catálogo: " + e.message); });
+  }
+
+  function renderCatalogo(){
+    if (!catalogo.length){
+      carregarCatalogo().then(function(){ renderCatalogo(); });
+      return;
+    }
+    var q = ($("q_cat").value || "").toLowerCase();
+    var lista = catalogo.filter(function(i){
+      return !q || (i.descricao + " " + (i.codigo || "") + " " + i.especificacao).toLowerCase().indexOf(q) > -1;
+    });
+    $("catLista").innerHTML = "<table><thead><tr><th>Código</th><th>Descrição</th><th>Categoria</th><th>Un</th><th>Status</th></tr></thead><tbody>" +
+      lista.map(function(i){
+        return '<tr style="cursor:default"><td data-l="Código">' + esc(i.codigo || "—") + "</td>" +
+          '<td data-l="Descrição"><b>' + esc(i.descricao) + "</b><div style='font-size:12px;color:#64748b'>" + esc(i.especificacao) + "</div></td>" +
+          '<td data-l="Categoria">' + esc(i.categoria) + "</td>" +
+          '<td data-l="Un">' + esc(i.unidade) + "</td>" +
+          '<td data-l="Status"><button class="btn ' + (i.ativo ? "btn-g" : "btn-r") + '" style="padding:5px 10px;font-size:11.5px" data-ativo="' + i.id + '">' + (i.ativo ? "Ativo" : "Inativo") + "</button></td></tr>";
+      }).join("") + "</tbody></table>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ativo]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-ativo");
+        var it = catalogo.filter(function(x){ return String(x.id) === id; })[0];
+        req("/rest/v1/itens_catalogo?id=eq." + id, { method: "PATCH", prefer: "return=minimal",
+          body: JSON.stringify({ ativo: !it.ativo }) })
+          .then(function(){ it.ativo = !it.ativo; renderCatalogo(); });
+      });
+    });
+  }
+
+  $("q_cat").addEventListener("input", renderCatalogo);
+
+  $("btnSalvarItem").addEventListener("click", function(){
+    var desc = $("c_desc").value.trim();
+    var esp = $("c_esp").value.trim();
+    if (!desc || !esp){ toast("Descrição e especificação são obrigatórias"); return; }
+    req("/rest/v1/itens_catalogo", { method: "POST", prefer: "return=minimal", body: JSON.stringify([{
+      codigo: $("c_codigo").value.trim() || null, descricao: desc, especificacao: esp,
+      categoria: $("c_cat").value, unidade: $("c_un").value,
+      fornecedor_usual: $("c_forn").value.trim() || null, ativo: true
+    }])}).then(function(){
+      $("c_desc").value = ""; $("c_esp").value = ""; $("c_codigo").value = "";
+      toast("Item cadastrado");
+      catalogo = []; renderCatalogo();
+    }).catch(function(e){ toast("Erro: " + e.message); });
+  });
+
+  // ---------------- ITENS NOVOS ----------------
+  function renderNovos(){
+    req("/rest/v1/pedidos_item_novo?select=*&order=criado_em.desc&limit=200")
+      .then(function(rows){
+        rows = rows || [];
+        if (!rows.length){ $("novosLista").innerHTML = '<div class="empty">Nenhum pedido pendente.</div>'; return; }
+        $("novosLista").innerHTML = "<table><thead><tr><th>Descrição</th><th>Solicitante</th><th>Qtd</th><th>Data</th><th></th></tr></thead><tbody>" +
+          rows.map(function(r){
+            return '<tr style="cursor:default"><td data-l="Descrição"><b>' + esc(r.descricao) + "</b><div style='font-size:12px;color:#64748b'>" + esc(r.especificacao || "") + "</div></td>" +
+              '<td data-l="Solicitante">' + esc(r.solicitante || "—") + "<div style='font-size:12px;color:#64748b'>" + esc(r.setor || "") + "</div></td>" +
+              '<td data-l="Qtd">' + (r.quantidade || "—") + " " + esc(r.unidade || "") + "</td>" +
+              '<td data-l="Data">' + dataOnly(r.criado_em) + "</td>" +
+              '<td data-l="Ação"><button class="btn btn-g" style="padding:5px 10px;font-size:11.5px" data-add="' + r.id + '">Cadastrar no catálogo</button></td></tr>';
+          }).join("") + "</tbody></table>";
+        Array.prototype.forEach.call(document.querySelectorAll("[data-add]"), function(b){
+          b.addEventListener("click", function(){
+            var id = b.getAttribute("data-add");
+            var r = rows.filter(function(x){ return String(x.id) === id; })[0];
+            $("c_desc").value = r.descricao;
+            $("c_esp").value = r.especificacao || r.descricao;
+            document.querySelector('[data-tab="catalogo"]').click();
+            req("/rest/v1/pedidos_item_novo?id=eq." + id, { method: "PATCH", prefer: "return=minimal",
+              body: JSON.stringify({ status: "Atendido" }) }).catch(function(){});
+          });
+        });
+      });
+  }
+
+  // ---------------- RELATORIOS ----------------
+  function renderRelatorios(){
+    var total = socs.length;
+    var rej = socs.filter(function(s){ return s.status === "Rejeitada"; }).length;
+    var paradas = socs.filter(function(s){
+      return s.criticidade === "Parada de máquina" && dias(s.status_desde) > 2 &&
+             ["Recebido","Cancelada","Devolvida"].indexOf(s.status) === -1;
+    }).length;
+    var abertas = socs.filter(function(s){
+      return ["Recebido","Cancelada","Devolvida"].indexOf(s.status) === -1;
+    }).length;
+    var gasto = socs.reduce(function(a, s){ return a + (Number(s.oc_valor_total) || 0); }, 0);
+
+    $("relKpi").innerHTML = [
+      ["SOC abertas", abertas], ["Total", total],
+      ["Críticas paradas", paradas], ["Rejeitadas", rej],
+      ["Gasto em OC (R$)", gasto.toLocaleString("pt-BR", {maximumFractionDigits:0})]
+    ].map(function(k){
+      return '<div class="k"><div class="n">' + k[1] + '</div><div class="l">' + k[0] + "</div></div>";
+    }).join("");
+
+    var porStatus = {};
+    socs.forEach(function(s){
+      if (!porStatus[s.status]) porStatus[s.status] = { n: 0, d: 0 };
+      porStatus[s.status].n++;
+      porStatus[s.status].d += dias(s.status_desde);
+    });
+    var maxD = 1;
+    Object.keys(porStatus).forEach(function(k){ maxD = Math.max(maxD, porStatus[k].d / porStatus[k].n); });
+    $("relTempo").innerHTML = Object.keys(porStatus)
+      .sort(function(a, b){ return (porStatus[b].d / porStatus[b].n) - (porStatus[a].d / porStatus[a].n); })
+      .map(function(k){
+        var m = porStatus[k].d / porStatus[k].n;
+        return '<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:12.5px">' +
+          "<span>" + esc(k) + " <span style='color:#94a3b8'>(" + porStatus[k].n + ")</span></span>" +
+          "<b>" + m.toFixed(1).replace(".", ",") + " d</b></div>" +
+          '<div class="bar"><i style="width:' + Math.min(100, (m / maxD) * 100) + '%;background:' + (COR[k] || "#ea580c") + '"></i></div></div>';
+      }).join("");
+
+    var top = socs.slice().sort(function(a, b){ return dias(b.status_desde) - dias(a.status_desde); }).slice(0, 6);
+    $("relParadas").innerHTML = top.map(function(s){
+      return '<div class="rowb"><span><b class="mono">' + esc(s.numero) + "</b> " + esc(s.equipamento || "") +
+        "</span><span>" + stBadge(s.status) + ' <b style="margin-left:6px">' + dias(s.status_desde).toFixed(0) + " d</b></span></div>";
+    }).join("") || '<div class="empty">Sem dados.</div>';
+
+    req("/rest/v1/soc_itens?select=descricao,quantidade,soc_id&limit=2000").then(function(itens){
+      var cont = {};
+      (itens || []).forEach(function(i){ cont[i.descricao] = (cont[i.descricao] || 0) + Number(i.quantidade || 0); });
+      var arr = Object.keys(cont).sort(function(a, b){ return cont[b] - cont[a]; }).slice(0, 8);
+      $("relItens").innerHTML = arr.map(function(k){
+        return '<div class="rowb"><span>' + esc(k) + "</span><b>" + cont[k] + "</b></div>";
+      }).join("") || '<div class="empty">Sem dados.</div>';
+    }).catch(function(){ $("relItens").innerHTML = '<div class="empty">Sem dados.</div>'; });
+
+    var motivos = {};
+    socs.forEach(function(s){
+      if (s.status === "Rejeitada" && s.motivo_rejeicao){
+        motivos[s.motivo_rejeicao] = (motivos[s.motivo_rejeicao] || 0) + 1;
+      }
+    });
+    var mk = Object.keys(motivos);
+    $("relRej").innerHTML = mk.length
+      ? mk.map(function(k){ return '<div class="rowb"><span>' + esc(k) + "</span><b>" + motivos[k] + "</b></div>"; }).join("")
+      : '<div class="empty">Nenhuma rejeição registrada.</div>';
+  }
+
+  // ---------------- BOOT ----------------
+  (function boot(){
+    if (CFG.EMPRESA) document.title = "Painel de Compras — " + CFG.EMPRESA;
+    var saved = null;
+    try { saved = sessionStorage.getItem("soc_token"); } catch(e){}
+    if (saved){
+      token = saved;
+      req("/rest/v1/socs?select=id&limit=1")
+        .then(function(){
+          $("login").classList.add("hide");
+          req("/auth/v1/user").then(function(u){ $("uEmail").textContent = u.email || ""; }).catch(function(){});
+          iniciar();
+        })
+        .catch(function(){ token = null; try { sessionStorage.removeItem("soc_token"); } catch(e){} });
+    }
+  })();
+})();
+</script>
+</body>
+</html>

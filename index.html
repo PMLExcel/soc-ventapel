@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Solicitar Compra — Ventapel</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --brand:#0f172a; --accent:#ea580c; --ok:#16a34a; --err:#dc2626; --warn:#f59e0b;
+    --r:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45;
+    padding-bottom:90px;
+  }
+  header{
+    background:var(--brand); color:#fff; padding:14px 16px;
+    position:sticky; top:0; z-index:20;
+    box-shadow:0 2px 10px rgba(15,23,42,.18);
+  }
+  header .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
+  header .sub{font-size:12px;color:#94a3b8;margin-top:2px}
+  .steps{display:flex;gap:6px;margin-top:12px}
+  .steps div{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+  .steps div.on{background:var(--accent)}
+  main{max-width:640px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 14px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700}
+  label{display:block;font-size:13px;font-weight:600;margin:0 0 5px;color:#334155}
+  label .req{color:var(--err)}
+  input,select,textarea{
+    width:100%;padding:12px;font-size:16px;font-family:inherit;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:10px;background:#fff;outline:none;
+    transition:border-color .15s;
+  }
+  input:focus,select,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:76px}
+  .field{margin-bottom:13px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .three{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;padding:14px;border-radius:12px;border:none;font-size:16px;
+    font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .15s;
+  }
+  .btn:active{opacity:.82}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-dark{background:var(--brand);color:#fff}
+  .btn-ghost{background:#fff;color:#334155;border:1.5px solid var(--line)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .nav{display:flex;gap:10px;margin-top:4px}
+  .nav .btn{flex:1}
+  /* busca de catalogo */
+  .search-wrap{position:relative}
+  .results{
+    position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;
+    border:1.5px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.16);
+    max-height:290px;overflow:auto;z-index:30;display:none;
+  }
+  .results.show{display:block}
+  .res{padding:11px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer}
+  .res:last-child{border-bottom:none}
+  .res:active{background:#f8fafc}
+  .res .t{font-size:14px;font-weight:600}
+  .res .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .res .c{font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.4px}
+  /* carrinho */
+  .item{
+    border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:10px;background:#fbfdff;
+  }
+  .item .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .item .name{font-size:14px;font-weight:700;flex:1}
+  .item .spec{font-size:12px;color:var(--muted);margin-top:3px}
+  .item .ctl{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .item .ctl input{width:78px;padding:8px;font-size:15px;text-align:center}
+  .item .ctl select{width:86px;padding:8px;font-size:14px}
+  .del{background:none;border:none;color:var(--err);font-size:13px;font-weight:700;padding:6px;cursor:pointer}
+  .tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.6px;padding:3px 7px;border-radius:5px;background:#fff7ed;color:#9a3412}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:22px 10px}
+  .err-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:11px 13px;border-radius:10px;font-size:13.5px;margin-bottom:12px;display:none}
+  /* revisao */
+  .rev{font-size:13.5px}
+  .rev .l{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #e8eef5}
+  .rev .l:last-child{border-bottom:none}
+  .rev .l b{font-weight:600;color:#334155;flex:1}
+  .rev .l span{text-align:right;color:var(--ink)}
+  /* sucesso */
+  .success{text-align:center;padding:14px 4px}
+  .check{width:64px;height:64px;border-radius:50%;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;font-weight:800}
+  .num{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+  pre.copy{
+    background:#0f172a;color:#e2e8f0;padding:14px;border-radius:11px;font-size:12.5px;
+    line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    text-align:left;max-height:260px;overflow:auto;margin:14px 0;
+  }
+  footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:25}
+  footer .inner{max-width:640px;margin:0 auto;display:flex;gap:10px}
+  .toast{
+    position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:#0f172a;color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;
+    opacity:0;transition:.22s;z-index:60;pointer-events:none;max-width:88vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hide{display:none!important}
+  @media (max-width:380px){ .two,.three{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <div>
+      <h1>Solicitação de Compra</h1>
+      <div class="sub" id="hdrSub">Manutenção — Ventapel</div>
+    </div>
+    <div style="font-size:12px;color:#94a3b8;text-align:right" id="hdrStep">Etapa 1 de 3</div>
+  </div>
+  <div class="steps"><div class="on" id="sb1"></div><div id="sb2"></div><div id="sb3"></div></div>
+</header>
+
+<main>
+  <div id="erro" class="err-box"></div>
+
+  <!-- ============ ETAPA 1 ============ -->
+  <section id="step1">
+    <div class="card">
+      <h2>Quem está solicitando</h2>
+      <div class="field">
+        <label>Nome completo <span class="req">*</span></label>
+        <input id="f_nome" type="text" autocomplete="name" placeholder="Seu nome">
+      </div>
+      <div class="two">
+        <div class="field">
+          <label>Matrícula</label>
+          <input id="f_matricula" type="text" inputmode="numeric" placeholder="Ex. 1234">
+        </div>
+        <div class="field">
+          <label>Turno</label>
+          <select id="f_turno">
+            <option value="">Selecione</option>
+            <option>1</option><option>2</option><option>3</option><option>Administrativo</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Setor <span class="req">*</span></label>
+        <select id="f_setor">
+          <option value="">Selecione o setor</option>
+          <option>Manutenção</option>
+          <option>Produção</option>
+          <option>Utilidades</option>
+          <option>Qualidade</option>
+          <option>Almoxarifado</option>
+          <option>Expedição</option>
+          <option>Administrativo</option>
+          <option>Outros</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Telefone ou ramal</label>
+        <input id="f_contato" type="tel" inputmode="tel" placeholder="Para dúvidas do comprador">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Onde e por quê</h2>
+      <div class="two">
+        <div class="field">
+          <label>Equipamento / máquina <span class="req">*</span></label>
+          <input id="f_equip" type="text" placeholder="Ex. Prensa hidráulica">
+        </div>
+        <div class="field">
+          <label>TAG / código</label>
+          <input id="f_tag" type="text" placeholder="Ex. PR-02">
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label>Tipo de demanda</label>
+          <select id="f_tipo">
+            <option>Corretiva</option>
+            <option>Preventiva</option>
+            <option>Preditiva</option>
+            <option>Melhoria</option>
+            <option>Reposição de estoque</option>
+            <option>Serviço</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Criticidade</label>
+          <select id="f_crit">
+            <option>Normal</option>
+            <option>Alta</option>
+            <option>Parada de máquina</option>
+            <option>Baixa</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Justificativa técnica <span class="req">*</span></label>
+        <textarea id="f_just" placeholder="Descreva o problema. Ex.: rolamento com ruído, máquina parada desde 08h."></textarea>
+        <div class="hint">Seja específico. Isso acelera a aprovação.</div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Prazo desejado</label>
+        <input id="f_prazo" type="date">
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ETAPA 2 ============ -->
+  <section id="step2" class="hide">
+    <div class="card">
+      <h2>Buscar no catálogo</h2>
+      <div class="search-wrap">
+        <input id="f_busca" type="text" placeholder="Nome, código ou medida. Ex.: parafuso M8" autocomplete="off">
+        <div class="results" id="results"></div>
+      </div>
+      <div class="hint">Item padronizado evita erro de especificação.</div>
+    </div>
+
+    <div class="card">
+      <h2>Itens da solicitação</h2>
+      <div id="carrinho"><div class="empty">Nenhum item ainda.<br>Use a busca acima.</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Não achou o item?</h2>
+      <p style="font-size:13.5px;color:var(--muted);margin:0 0 12px">
+        Descreva o item. Ele entra na fila de cadastro do comprador e a solicitação segue normalmente.
+      </p>
+      <div class="field">
+        <label>Descrição do item novo</label>
+        <input id="n_desc" type="text" placeholder="Ex. Retentor especial 42 x 62 x 8">
+      </div>
+      <div class="field">
+        <label>Especificação</label>
+        <textarea id="n_esp" placeholder="Medidas, material, norma. Quanto mais detalhe, melhor."></textarea>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label>Quantidade</label>
+          <input id="n_qtd" type="number" inputmode="decimal" min="0.01" step="0.01" value="1">
+        </div>
+        <div class="field">
+          <label>Unidade</label>
+          <select id="n_un"><option>UN</option><option>PC</option><option>CX</option><option>KG</option><option>M</option><option>L</option><option>PAR</option></select>
+        </div>
+      </div>
+      <button class="btn btn-ghost" id="btnNovo" type="button">+ Adicionar item novo</button>
+    </div>
+  </section>
+
+  <!-- ============ ETAPA 3 ============ -->
+  <section id="step3" class="hide">
+    <div class="card">
+      <h2>Revisar e enviar</h2>
+      <div class="rev" id="revisao"></div>
+    </div>
+    <div class="card" style="background:#f8fafc">
+      <p style="font-size:13px;color:#475569;margin:0">
+        Ao enviar, você recebe o número da SOC. Guarde esse número.
+        Ele é o protocolo para acompanhar o pedido.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ SUCESSO ============ -->
+  <section id="stepOk" class="hide">
+    <div class="card">
+      <div class="success">
+        <div class="check">✓</div>
+        <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:700">Solicitação registrada</div>
+        <div class="num" id="okNumero">SOC-0000-0000</div>
+        <div style="font-size:13px;color:var(--muted)" id="okResumo"></div>
+      </div>
+      <p style="font-size:13px;color:#334155;margin:18px 0 6px;font-weight:600">Mensagem pronta para o grupo</p>
+      <pre class="copy" id="okTexto"></pre>
+      <button class="btn btn-dark" id="btnCopiar" type="button">Copiar mensagem</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-ghost" id="btnZap" type="button">Abrir WhatsApp</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-ghost" id="btnNova" type="button">Fazer outra solicitação</button>
+    </div>
+  </section>
+</main>
+
+<footer id="footer">
+  <div class="inner" id="nav1">
+    <button class="btn btn-primary" id="btnNext1" type="button">Continuar</button>
+  </div>
+  <div class="inner hide" id="nav2">
+    <button class="btn btn-ghost" id="btnBack2" type="button">Voltar</button>
+    <button class="btn btn-primary" id="btnNext2" type="button">Continuar</button>
+  </div>
+  <div class="inner hide" id="nav3">
+    <button class="btn btn-ghost" id="btnBack3" type="button">Voltar</button>
+    <button class="btn btn-primary" id="btnEnviar" type="button">Enviar solicitação</button>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  "use strict";
+  var CFG = window.SOC_CONFIG || {};
+  var itensSoc = [];
+  var novos = [];
+  var catalogo = [];
+  var etapa = 1;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  if (CFG.EMPRESA) {
+    document.title = "Solicitar Compra — " + CFG.EMPRESA;
+    $("hdrSub").textContent = "Manutenção — " + CFG.EMPRESA;
+  }
+
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._t);
+    t._t = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  }
+
+  function mostrarErro(msg){
+    var e = $("erro");
+    if (!msg) { e.style.display = "none"; return; }
+    e.textContent = msg;
+    e.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ---------- CATALOGO ----------
+  function api(path, opts){
+    opts = opts || {};
+    var url = CFG.SUPABASE_URL.replace(/\/$/, "") + path;
+    var headers = {
+      "apikey": CFG.SUPABASE_ANON_KEY,
+      "Authorization": "Bearer " + CFG.SUPABASE_ANON_KEY,
+      "Content-Type": "application/json"
+    };
+    if (opts.headers) for (var k in opts.headers) headers[k] = opts.headers[k];
+    return fetch(url, { method: opts.method || "GET", headers: headers, body: opts.body })
+      .then(function(r){
+        return r.text().then(function(txt){
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = txt; }
+          if (!r.ok) {
+            var m = "Falha de comunicação com o servidor.";
+            if (data && data.message) m = data.message;
+            else if (data && data.hint) m = data.hint;
+            var err = new Error(m); err.status = r.status; err.data = data;
+            throw err;
+          }
+          return data;
+        });
+      });
+  }
+
+  function carregarCatalogo(){
+    if (!CFG.SUPABASE_URL || CFG.SUPABASE_URL.indexOf("SEU-PROJETO") > -1) {
+      console.warn("config.js ainda não foi preenchido.");
+      return Promise.resolve();
+    }
+    return api("/rest/v1/itens_catalogo?select=id,codigo,descricao,categoria,especificacao,unidade&ativo=eq.true&order=descricao&limit=2000")
+      .then(function(rows){ catalogo = rows || []; })
+      .catch(function(err){
+        console.error("Falha ao carregar catálogo", err);
+        toast("Catálogo indisponível. Você pode descrever o item manualmente.");
+        catalogo = [];
+      });
+  }
+
+  function norm(s){
+    return String(s || "").toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function buscar(termo){
+    var q = norm(termo).trim();
+    if (!q) return [];
+    var tokens = q.split(/\s+/);
+    var out = [];
+    for (var i = 0; i < catalogo.length; i++){
+      var it = catalogo[i];
+      var alvo = norm([it.codigo, it.descricao, it.especificacao, it.categoria].join(" "));
+      var ok = true;
+      for (var j = 0; j < tokens.length; j++){
+        if (alvo.indexOf(tokens[j]) === -1) { ok = false; break; }
+      }
+      if (ok) out.push(it);
+      if (out.length >= 25) break;
+    }
+    return out;
+  }
+
+  var busca = $("f_busca");
+  var results = $("results");
+
+  busca.addEventListener("input", function(){
+    var achados = buscar(busca.value);
+    if (!busca.value.trim()){ results.classList.remove("show"); results.innerHTML = ""; return; }
+    if (!achados.length){
+      results.innerHTML = '<div class="res" style="cursor:default"><div class="t">Nada encontrado</div>' +
+        '<div class="d">Use o campo de item novo abaixo.</div></div>';
+      results.classList.add("show");
+      return;
+    }
+    results.innerHTML = achados.map(function(it, idx){
+      return '<div class="res" data-i="' + idx + '">' +
+        '<div class="c">' + (it.codigo || "S/CÓD") + '</div>' +
+        '<div class="t">' + esc(it.descricao) + '</div>' +
+        '<div class="d">' + esc(it.especificacao || "") + '</div></div>';
+    }).join("");
+    results.classList.add("show");
+    Array.prototype.forEach.call(results.querySelectorAll(".res[data-i]"), function(el){
+      el.addEventListener("click", function(){
+        adicionar(achados[Number(el.getAttribute("data-i"))]);
+      });
+    });
+  });
+
+  busca.addEventListener("blur", function(){
+    setTimeout(function(){ results.classList.remove("show"); }, 180);
+  });
+
+  document.addEventListener("click", function(e){
+    if (!results.contains(e.target) && e.target !== busca) results.classList.remove("show");
+  });
+
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  function adicionar(it){
+    for (var i = 0; i < itensSoc.length; i++){
+      if (itensSoc[i].item_id === it.id) { itensSoc[i].quantidade += 1; renderCarrinho(); toast("Quantidade atualizada"); return; }
+    }
+    itensSoc.push({
+      item_id: it.id,
+      descricao: it.descricao,
+      especificacao: it.especificacao,
+      unidade: it.unidade || "UN",
+      quantidade: 1,
+      tipo: "catalogo"
+    });
+    busca.value = "";
+    results.classList.remove("show");
+    renderCarrinho();
+    toast("Item adicionado");
+  }
+
+  function renderCarrinho(){
+    var box = $("carrinho");
+    if (!itensSoc.length){
+      box.innerHTML = '<div class="empty">Nenhum item ainda.<br>Use a busca acima.</div>';
+      return;
+    }
+    box.innerHTML = itensSoc.map(function(it, i){
+      return '<div class="item">' +
+        '<div class="top"><div style="flex:1">' +
+          '<div class="name">' + esc(it.descricao) + '</div>' +
+          '<div class="spec">' + esc(it.especificacao || "Sem especificação") + '</div>' +
+        '</div>' +
+        '<button class="del" data-del="' + i + '" type="button">Remover</button></div>' +
+        '<div class="ctl">' +
+          '<input type="number" min="0.01" step="0.01" value="' + it.quantidade + '" data-qtd="' + i + '">' +
+          '<select data-un="' + i + '">' +
+            ["UN","PC","CX","KG","M","L","PAR"].map(function(u){
+              return '<option' + (u === it.unidade ? " selected" : "") + '>' + u + '</option>';
+            }).join("") +
+          '</select>' +
+          '<span style="font-size:12px;color:#64748b">' + (it.tipo === "novo" ? '<span class="tag">ITEM NOVO</span>' : "") + '</span>' +
+        '</div></div>';
+    }).join("");
+
+    Array.prototype.forEach.call(box.querySelectorAll("[data-del]"), function(b){
+      b.addEventListener("click", function(){
+        itensSoc.splice(Number(b.getAttribute("data-del")), 1);
+        renderCarrinho();
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-qtd]"), function(inp){
+      inp.addEventListener("change", function(){
+        var v = parseFloat(inp.value);
+        if (!v || v <= 0) v = 1;
+        itensSoc[Number(inp.getAttribute("data-qtd"))].quantidade = v;
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-un]"), function(sel){
+      sel.addEventListener("change", function(){
+        itensSoc[Number(sel.getAttribute("data-un"))].unidade = sel.value;
+      });
+    });
+  }
+
+  $("btnNovo").addEventListener("click", function(){
+    var d = $("n_desc").value.trim();
+    if (!d){ toast("Descreva o item"); $("n_desc").focus(); return; }
+    itensSoc.push({
+      item_id: null,
+      descricao: d,
+      especificacao: $("n_esp").value.trim(),
+      quantidade: parseFloat($("n_qtd").value) || 1,
+      unidade: $("n_un").value,
+      tipo: "novo"
+    });
+    novos.push({ descricao: d, especificacao: $("n_esp").value.trim(), quantidade: parseFloat($("n_qtd").value) || 1, unidade: $("n_un").value });
+    $("n_desc").value = ""; $("n_esp").value = ""; $("n_qtd").value = "1";
+    renderCarrinho();
+    toast("Item novo adicionado");
+  });
+
+  // ---------- NAVEGACAO ----------
+  function irPara(n){
+    etapa = n;
+    ["step1","step2","step3","stepOk"].forEach(function(id){ $(id).classList.add("hide"); });
+    if (n === 4) { $("stepOk").classList.remove("hide"); $("footer").classList.add("hide"); }
+    else { $("step" + n).classList.remove("hide"); if (n !== 4) $("footer").classList.remove("hide"); }
+    $("nav1").classList.toggle("hide", n !== 1);
+    $("nav2").classList.toggle("hide", n !== 2);
+    $("nav3").classList.toggle("hide", n !== 3);
+    $("sb1").classList.toggle("on", n >= 1);
+    $("sb2").classList.toggle("on", n >= 2);
+    $("sb3").classList.toggle("on", n >= 3);
+    $("hdrStep").textContent = n === 4 ? "Concluído" : ("Etapa " + n + " de 3");
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+    mostrarErro(null);
+  }
+
+  function validarEtapa1(){
+    if (!$("f_nome").value.trim()) return "Informe seu nome.";
+    if (!$("f_setor").value) return "Selecione o setor.";
+    if (!$("f_equip").value.trim()) return "Informe o equipamento.";
+    if ($("f_just").value.trim().length < 10) return "Descreva a justificativa com pelo menos 10 caracteres.";
+    return null;
+  }
+
+  function montarRevisao(){
+    var fmt = function(d){
+      if (!d) return "—";
+      var p = d.split("-");
+      return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : d;
+    };
+    var itensTxt = itensSoc.map(function(it){
+      return it.quantidade + " " + it.unidade + " — " + esc(it.descricao);
+    }).join("<br>");
+    $("revisao").innerHTML =
+      linha("Solicitante", esc($("f_nome").value) + ($("f_matricula").value ? " · " + esc($("f_matricula").value) : "")) +
+      linha("Setor", esc($("f_setor").value) + ($("f_turno").value ? " · Turno " + esc($("f_turno").value) : "")) +
+      linha("Contato", esc($("f_contato").value) || "—") +
+      linha("Equipamento", esc($("f_equip").value) + ($("f_tag").value ? " · " + esc($("f_tag").value) : "")) +
+      linha("Tipo", esc($("f_tipo").value)) +
+      linha("Criticidade", esc($("f_crit").value)) +
+      linha("Prazo desejado", fmt($("f_prazo").value)) +
+      linha("Itens", itensTxt) +
+      linha("Justificativa", esc($("f_just").value));
+  }
+
+  function linha(k, v){
+    return '<div class="l"><b>' + k + '</b><span>' + v + '</span></div>';
+  }
+
+  $("btnNext1").addEventListener("click", function(){
+    var err = validarEtapa1();
+    if (err){ mostrarErro(err); return; }
+    irPara(2);
+  });
+  $("btnBack2").addEventListener("click", function(){ irPara(1); });
+  $("btnNext2").addEventListener("click", function(){
+    if (!itensSoc.length){ mostrarErro("Adicione pelo menos um item."); return; }
+    montarRevisao();
+    irPara(3);
+  });
+  $("btnBack3").addEventListener("click", function(){ irPara(2); });
+
+  // ---------- ENVIO ----------
+  $("btnEnviar").addEventListener("click", function(){
+    var btn = this;
+    if (!itensSoc.length){ mostrarErro("Adicione pelo menos um item."); return; }
+    btn.disabled = true;
+    btn.textContent = "Enviando...";
+    mostrarErro(null);
+
+    var payload = {
+      solicitante_nome: $("f_nome").value.trim(),
+      matricula: $("f_matricula").value.trim(),
+      setor: $("f_setor").value,
+      turno: $("f_turno").value,
+      contato: $("f_contato").value.trim(),
+      equipamento: $("f_equip").value.trim(),
+      tag: $("f_tag").value.trim(),
+      tipo_demanda: $("f_tipo").value,
+      criticidade: $("f_crit").value,
+      justificativa: $("f_just").value.trim(),
+      prazo_desejado: $("f_prazo").value || null,
+      itens: itensSoc.map(function(it){
+        return {
+          item_id: it.item_id,
+          descricao: it.descricao,
+          especificacao: it.especificacao,
+          quantidade: it.quantidade,
+          unidade: it.unidade
+        };
+      }),
+      itens_novos: novos
+    };
+
+    api("/rest/v1/rpc/abrir_soc", { method: "POST", body: JSON.stringify({ p: payload }) })
+      .then(function(res){
+        var numero = (res && res.numero) ? res.numero : "SOC registrada";
+        telaSucesso(numero, payload);
+      })
+      .catch(function(err){
+        console.error(err);
+        var msg = "Não foi possível enviar.";
+        if (err.status === 404) msg = "Função do banco não encontrada. Rode o schema.sql no Supabase.";
+        else if (err.message) msg = err.message;
+        mostrarErro(msg);
+        btn.disabled = false;
+        btn.textContent = "Enviar solicitação";
+      });
+  });
+
+  function telaSucesso(numero, p){
+    $("okNumero").textContent = numero;
+    $("okResumo").textContent = itensSoc.length + " item(ns) · " + p.criticidade + " · " + p.equipamento;
+
+    var linhas = [];
+    linhas.push("*" + numero + "*");
+    linhas.push("Solicitante: " + p.solicitante_nome + (p.matricula ? " (" + p.matricula + ")" : ""));
+    linhas.push("Setor: " + p.setor + (p.turno ? " · Turno " + p.turno : ""));
+    linhas.push("Equipamento: " + p.equipamento + (p.tag ? " / " + p.tag : ""));
+    linhas.push("Tipo: " + p.tipo_demanda + " · Criticidade: " + p.criticidade);
+    if (p.prazo_desejado) linhas.push("Prazo desejado: " + p.prazo_desejado.split("-").reverse().join("/"));
+    linhas.push("");
+    linhas.push("*Itens*");
+    itensSoc.forEach(function(it){ linhas.push("• " + it.quantidade + " " + it.unidade + " — " + it.descricao); });
+    linhas.push("");
+    linhas.push("Motivo: " + p.justificativa);
+
+    var texto = linhas.join("\n");
+    $("okTexto").textContent = texto;
+    $("btnCopiar")._texto = texto;
+    irPara(4);
+  }
+
+  $("btnCopiar").addEventListener("click", function(){
+    var txt = this._texto || "";
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast("Mensagem copiada"); })
+        .catch(function(){ fallbackCopy(txt); });
+    } else fallbackCopy(txt);
+  });
+
+  function fallbackCopy(txt){
+    var ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("Mensagem copiada"); }
+    catch(e){ toast("Copie manualmente o texto acima"); }
+    document.body.removeChild(ta);
+  }
+
+  $("btnZap").addEventListener("click", function(){
+    var txt = encodeURIComponent(this._txt || $("okTexto").textContent);
+    var grupo = (CFG.GRUPO_WHATSAPP || "").trim();
+    var url;
+    if (grupo){
+      url = grupo.indexOf("http") === 0 ? grupo : ("https://chat.whatsapp.com/" + grupo);
+    } else {
+      url = "https://wa.me/?text=" + txt;
+    }
+    window.open(url, "_blank");
+  });
+
+  $("btnNova").addEventListener("click", function(){
+    itensSoc = []; novos = []; renderCarrinho();
+    ["f_nome","f_matricula","f_contato","f_equip","f_tag","f_just","f_prazo"].forEach(function(id){ $(id).value = ""; });
+    $("footer").classList.remove("hide");
+    irPara(1);
+  });
+
+  // ---------- INICIO ----------
+  irPara(1);
+  carregarCatalogo();
+})();
+</script>
+</body>
+</html>
