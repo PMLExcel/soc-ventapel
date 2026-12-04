@@ -1,0 +1,12 @@
+{
+  "name": "ventapel-compras",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel e formulario de solicitacao de compras da Ventapel (views do AgentBase)",
+  "scripts": {
+    "test": "node testes/test-form.js && node testes/test-internal.js"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
