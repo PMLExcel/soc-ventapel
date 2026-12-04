@@ -1,192 +1,73 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-palette="graphite" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0f171c">
-  <title>Solicitar compra · Ventapel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de Compras SOC · Ventapel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1/Sortable.min.js"></script>
 </head>
 <body>
-  <header class="top">
-    <div class="top-inner">
+  <header class="topbar">
+    <div class="topbar-inner">
       <div class="brand">
-        <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div>
-          <small>Ventapel · Compras</small>
-          <b>Solicitar compra</b>
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="brand-text">
+          <span class="brand-kicker">Ventapel · Compras</span>
+          <h1>Compras SOC</h1>
         </div>
       </div>
-      <span class="tag">SOC</span>
+      <div class="topbar-right">
+        <span class="topbar-date" id="today"></span>
+        <div class="user-chip">
+          <span class="avatar">RA</span>
+          <div class="user-meta">
+            <b>Renata Alves</b>
+            <small>Comprador · Suprimentos</small>
+          </div>
+        </div>
+      </div>
     </div>
+    <nav class="tabs" id="tabs" aria-label="Seções">
+      <button class="tab is-active" data-tab="fila">Fila de compras <span class="tab-count" id="tab-count-fila"></span></button>
+      <button class="tab" data-tab="kanban">Kanban</button>
+      <button class="tab" data-tab="minhas">Minhas solicitações</button>
+      <button class="tab" data-tab="catalogo">Catálogo <span class="tab-count" id="tab-count-catalogo"></span></button>
+      <button class="tab" data-tab="relatorios">Relatórios</button>
+    </nav>
   </header>
 
-  <main class="wrap">
-    <div class="intro">
-      <h1>Abra sua solicitação de compra</h1>
-      <p>Escolha o item no catálogo, informe o equipamento e envie. Leva cerca de 2 minutos.</p>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow" id="page-eyebrow">Operação</p>
+        <h2 id="page-title">Fila de compras</h2>
+        <p class="page-sub" id="page-sub">Todas as SOCs em andamento, por criticidade e tempo parado.</p>
+      </div>
+      <div class="page-actions" id="page-actions"></div>
     </div>
-
-    <div class="steps" id="steps" aria-label="Etapas">
-      <div class="step is-active" data-step="1"><span class="n">1</span><span class="l">Identificação</span></div>
-      <div class="step" data-step="2"><span class="n">2</span><span class="l">Itens</span></div>
-      <div class="step" data-step="3"><span class="n">3</span><span class="l">Envio</span></div>
+    <div id="view" aria-live="polite">
+      <div class="skeleton-block">
+        <div class="skeleton" style="height:88px"></div>
+        <div class="skeleton" style="height:260px"></div>
+      </div>
     </div>
-
-    <form id="soc-form" novalidate>
-      <section class="panel step-panel" data-panel="1">
-        <div class="panel-head">
-          <span class="kicker">Etapa 1 de 3</span>
-          <h2>Quem está solicitando</h2>
-          <p>Esses dados aparecem para o comprador e no histórico da SOC.</p>
-        </div>
-        <div class="field">
-          <label for="nome">Nome completo <span class="req">*</span></label>
-          <input type="text" id="nome" name="nome" autocomplete="name" placeholder="Ex.: Carlos Menezes">
-        </div>
-        <div class="field">
-          <label for="setor">Setor / área <span class="req">*</span></label>
-          <select id="setor" name="setor">
-            <option value="">Selecione o setor</option>
-            <option>Produção</option>
-            <option>Manutenção</option>
-            <option>Utilidades</option>
-            <option>RH</option>
-            <option>ADM</option>
-            <option>Almoxarifado</option>
-            <option>Outros</option>
-          </select>
-        </div>
-
-      </section>
-
-      <section class="panel step-panel" data-panel="2" hidden>
-        <div class="panel-head">
-          <span class="kicker">Etapa 2 de 3</span>
-          <h2>O que você precisa</h2>
-          <p>Use o catálogo. Item padronizado evita compra errada e atraso.</p>
-        </div>
-        <div class="field">
-          <label for="equipamento">Equipamento ou ativo <span class="req">*</span></label>
-          <input type="text" id="equipamento" name="equipamento" placeholder="Ex.: Prensa Hidráulica PH-03">
-        </div>
-        <div class="field">
-          <label for="prazo">Prazo desejado <span class="req">*</span></label>
-          <input id="prazo" name="prazo" type="date">
-        </div>
-        <div class="field">
-          <label for="tipo">Tipo de demanda <span class="req">*</span></label>
-          <select id="tipo" name="tipo">
-            <option>Corretiva</option>
-            <option>Preventiva</option>
-            <option>Preditiva</option>
-            <option>Melhoria</option>
-            <option>Reposição de estoque</option>
-            <option>Serviço</option>
-          </select>
-        </div>
-
-        <fieldset class="crit-group">
-          <legend>Criticidade <span class="req">*</span></legend>
-          <label class="crit-opt crit-parada"><input type="radio" name="criticidade" value="Parada de máquina"><span><b>Parada de máquina</b><small>Produção interrompida agora</small></span></label>
-          <label class="crit-opt crit-alta"><input type="radio" name="criticidade" value="Alta"><span><b>Alta</b><small>Risco de parar em breve</small></span></label>
-          <label class="crit-opt crit-normal"><input type="radio" name="criticidade" value="Normal" checked><span><b>Normal</b><small>Manutenção programada</small></span></label>
-          <label class="crit-opt crit-baixa"><input type="radio" name="criticidade" value="Baixa"><span><b>Baixa</b><small>Melhoria sem impacto</small></span></label>
-        </fieldset>
-        <div class="notice" id="crit-notice" hidden>Máquina parada entra na fila com prioridade máxima. O comprador é avisado.</div>
-
-        <div class="divider"></div>
-
-        <div class="items-head">
-          <div>
-            <span class="kicker">Itens da SOC</span>
-            <h3>Adicione os itens</h3>
-          </div>
-          <span class="count" id="items-count">0 itens</span>
-        </div>
-
-        <div id="selected-items"></div>
-
-        <div class="search-block">
-          <label for="busca" class="field-label">Buscar no catálogo</label>
-          <input id="busca" class="search" type="search" placeholder="Ex.: retentor 35, parafuso M8, rolamento 6205" autocomplete="off">
-          <div class="cat-filter">
-            <select id="cat-categoria" aria-label="Filtrar por categoria">
-              <option value="">Todas as categorias</option>
-            </select>
-          </div>
-          <div id="catalog-status" class="help">Carregando catálogo…</div>
-          <div id="catalog-list" class="catalog"></div>
-          <div class="not-found">
-            <button type="button" class="btn btn-outline" id="btn-new-item">Não achou o item? Descrever item</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel step-panel" data-panel="3" hidden>
-        <div class="panel-head">
-          <span class="kicker">Etapa 3 de 3</span>
-          <h2>Detalhes e envio</h2>
-          <p>Conte o que você precisa. Quanto mais contexto, melhor para o comprador priorizar.</p>
-        </div>
-        <div class="field">
-          <label for="justificativa">Detalhes <span class="req">*</span></label>
-          <textarea id="justificativa" name="justificativa" rows="6" placeholder="Escreva à vontade: o que precisa, onde fica, desde quando está assim e o que acontece se não for resolvido."></textarea>
-          <div class="help">Texto livre. Pode incluir medidas, marca, modelo, número de série e o impacto na operação.</div>
-        </div>
-        <div class="field">
-          <label for="anexo_url">Link de foto do local ou da peça</label>
-          <input id="anexo_url" name="anexo_url" type="url" inputmode="url" placeholder="https://…">
-          <div class="help">Opcional. Cole o link de uma foto do local, da etiqueta ou do desenho.</div>
-        </div>
-
-        <div class="review">
-          <div class="review-head"><span class="kicker">Resumo</span><span class="tag blue">Solicitada</span></div>
-          <div id="review-body"></div>
-        </div>
-
-        <p class="help" style="margin-top:14px">Ao enviar, a SOC recebe um número no formato SOC-AAAA-NNNN. Guarde o número para acompanhar com o comprador.</p>
-      </section>
-
-      <div class="form-error" id="form-error" hidden></div>
-    </form>
-
-    <div id="success" hidden></div>
   </main>
 
-  <div class="navbar" id="navbar">
-    <div class="navbar-inner">
-      <button type="button" class="btn btn-ghost" id="btn-back" hidden>Voltar</button>
-      <button type="button" class="btn btn-primary" id="btn-next">Continuar</button>
-    </div>
-  </div>
+  <div id="drawer-root"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="assertive"></div>
 
-  <div class="sheet" id="sheet" hidden>
-    <div class="sheet-overlay" id="sheet-overlay"></div>
-    <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <div class="sheet-head">
-        <div><span class="kicker">Novo item</span><h3 id="sheet-title">Descrever item</h3></div>
-        <button type="button" class="sheet-close" id="sheet-close" aria-label="Fechar">×</button>
-      </div>
-      <div class="sheet-body">
-        <div class="field"><label for="ni-desc">Descrição do item <span class="req">*</span></label><input type="text" id="ni-desc" placeholder="Ex.: Correia dentada 8M-1200"></div>
-        <div class="grid2">
-          <div class="field"><label for="ni-cat">Categoria</label><select id="ni-cat"></select></div>
-          <div class="field"><label for="ni-un">Unidade</label><select id="ni-un"><option>UN</option><option>PC</option><option>CX</option><option>KG</option><option>M</option><option>L</option><option>PAR</option></select></div>
-        </div>
-        <div class="field"><label for="ni-espec">Especificação técnica <span class="req">*</span></label><textarea id="ni-espec" rows="3" placeholder="Dimensões, material, rosca, norma. Quanto mais detalhe, melhor."></textarea></div>
-        <div class="grid2">
-          <div class="field"><label for="ni-qtd">Quantidade</label><input id="ni-qtd" type="number" min="0.01" step="0.01" value="1" inputmode="decimal"></div>
-        </div>
-        <p class="help">O comprador recebe este pedido de cadastro e pode criar o item no catálogo.</p>
-      </div>
-      <div class="sheet-foot">
-        <button type="button" class="btn" id="ni-cancel">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="ni-add">Adicionar item</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="form.js"></script>
+  <script src="core.js"></script>
+  <script src="sections/fila.js"></script>
+  <script src="sections/kanban.js"></script>
+  <script src="sections/minhas.js"></script>
+  <script src="sections/catalogo.js"></script>
+  <script src="sections/relatorios.js"></script>
+  <script src="sections/detalhe.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
